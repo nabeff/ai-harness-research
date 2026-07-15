@@ -3,14 +3,16 @@
 import html, re, os
 
 FILES = [
-    ("README.md", "Overview"),
-    ("00-MEETING-BRIEF.md", "🎯 Meeting Brief"),
+    ("00-VISION.md", "✨ The Vision"),
     ("01-what-is-an-ai-harness.md", "🧩 What Is a Harness"),
-    ("02-real-examples-and-repos.md", "📦 Real Repos"),
+    ("07-the-autonomous-pipeline.md", "🚀 The Pipeline"),
+    ("08-ai-review-and-auto-merge.md", "🤖 Review &amp; Auto-Merge"),
+    ("09-self-healing-bugs.md", "🩹 Self-Healing Bugs"),
     ("03-guardrails-anti-bug.md", "🛡️ Guardrails"),
+    ("02-real-examples-and-repos.md", "📦 Real Examples"),
     ("04-context-sharing.md", "🗂️ Context Sharing"),
-    ("05-proposed-pipeline.md", "🏗️ Pipeline"),
-    ("06-sources-and-caveats.md", "📎 Sources"),
+    ("05-proposed-pipeline.md", "🏗️ The Rollout"),
+    ("06-sources.md", "📎 Sources"),
 ]
 BASE = os.path.dirname(os.path.abspath(__file__))
 

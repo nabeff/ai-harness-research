@@ -1,24 +1,30 @@
-# 📚 Our Company AI Harness — Research Pack
+# AI Harness Research Pack
 
-Everything for the AI Harness workshop, in reading order. All claims verified against Anthropic primary docs + live public repos (deep research, 108 agents, adversarial fact-checking).
+How a team can build software by describing it, with AI doing the labor and the system keeping everything safe. Everything here is grounded in primary documentation and real, public projects.
 
-| # | File | Read it for |
-|---|---|---|
-| 🎯 | **[00-MEETING-BRIEF.md](00-MEETING-BRIEF.md)** | **Open this in the meeting.** One-pager: problem, principle, harness, workflow, decisions, ownership. |
-| 🧩 | [01-what-is-an-ai-harness.md](01-what-is-an-ai-harness.md) | The "AI Layer" explained — all 6 components (CLAUDE.md, skills, MCP, hooks, subagents, plugins) and why each exists. |
-| 📦 | [02-real-examples-and-repos.md](02-real-examples-and-repos.md) | Real repos to copy from — catalogs, PM pipeline skills, the Ralph loop, guardrail infra. |
-| 🛡️ | [03-guardrails-anti-bug.md](03-guardrails-anti-bug.md) | The 6-layer defense that stops non-devs breaking prod. **The core of the project.** |
-| 🗂️ | [04-context-sharing.md](04-context-sharing.md) | Obsidian pricing (verified) vs alternatives — and why the harness belongs in git. |
-| 🏗️ | [05-proposed-pipeline.md](05-proposed-pipeline.md) | The concrete plan for the frontend app / the backend repo / the shared schema lib: what devs build, what PMs do, rollout, ownership. |
-| 📎 | [06-sources-and-caveats.md](06-sources-and-caveats.md) | Every source, confidence levels, what's unverified, one refuted claim. |
+## Start here
 
----
+**[00 The Vision](00-VISION.md)** is the short version of where this is going and why it is safe.
 
-## The 30-second version
+## Reading order
 
-- **Goal:** let the CEO/PMs vibecode **without breaking prod**.
-- **How:** devs build a **harness** (safety layer) around the agent; PMs use it.
-- **The one principle:** *a prompt rule is a request; a hook is a guarantee.* Anything dangerous → hook or CI gate, never a prompt.
-- **The PM flow:** `/grill-me → /write-a-prd → /to-tickets → build → review → PR`. PM never touches main.
-- **Cost:** ~free. Harness lives in git. Obsidian only if we want a human wiki (~$4–5/user/mo for team sync).
-- **Start small:** the ratchet — every mistake becomes a rule. Pilot on the frontend app with one PM.
+| File | What it covers |
+|---|---|
+| [00 The Vision](00-VISION.md) | The idea in one page: anyone can build, it ships itself, it heals itself |
+| [01 What is a harness](01-what-is-an-ai-harness.md) | The foundation and the pieces everything is built from |
+| [07 The autonomous pipeline](07-the-autonomous-pipeline.md) | The full line from idea to shipped, station by station |
+| [08 AI review and auto-merge](08-ai-review-and-auto-merge.md) | How work gets reviewed and shipped on its own, dependably |
+| [09 Self-healing bugs](09-self-healing-bugs.md) | How bugs file and fix themselves |
+| [03 Guardrails](03-guardrails-anti-bug.md) | Why non-technical people cannot break anything |
+| [02 Real examples](02-real-examples-and-repos.md) | The real tools and repos this is built from |
+| [04 Context sharing](04-context-sharing.md) | Where the team's shared knowledge lives |
+| [05 The rollout](05-proposed-pipeline.md) | How we bring it in, step by step, and who owns what |
+| [06 Sources](06-sources.md) | Every source, so any claim can be checked |
+
+## The idea in five lines
+
+- People describe what they want, and the AI writes, tests, reviews, and ships it.
+- Every step has a gate, so nothing broken can reach production.
+- Work that passes review and tests merges on its own. The system is dependable.
+- Bugs in the live app file their own tickets and flow back through the same pipeline.
+- The system gets safer every week, because every mistake becomes a permanent rule.

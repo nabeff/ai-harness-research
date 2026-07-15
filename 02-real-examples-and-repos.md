@@ -2,8 +2,6 @@
 
 > We do **not** build the harness from scratch. Everything below is a real, public, verified repo. Copy the patterns, delete what we don't need. Every link was fetched and confirmed live during research.
 
----
-
 ## ⭐ The catalogs (start here)
 
 ### [hesreallyhim/awesome-claude-code](https://github.com/hesreallyhim/awesome-claude-code)
@@ -20,8 +18,6 @@ The master directory of Claude Code harness resources. Organized into categories
 
 **Use it as:** the index. When we need a hook / skill / MCP config, look here first.
 
----
-
 ### [rohitg00/awesome-claude-code-toolkit](https://github.com/rohitg00/awesome-claude-code-toolkit)
 **A copy-paste starter kit** (file counts verified via GitHub API, 2026-07-15):
 - **~135 subagents** across 10 categories
@@ -30,11 +26,9 @@ The master directory of Claude Code harness resources. Organized into categories
 - **20 hook scripts** ← copy our guardrails from here
 - **15 rules**
 - **7 CLAUDE.md templates** ← copy our starting `CLAUDE.md` from here
-- **~14–16 MCP configs** (Jira, Figma, DB, etc.)
+- **~14-16 MCP configs** (Jira, Figma, DB, etc.)
 
 **Use it as:** our starting kit. Fork it, strip it down to what Our Company needs.
-
----
 
 ## 🧑‍💻 The PM pipeline skills (the most directly useful for us)
 
@@ -50,13 +44,11 @@ This is the **exact PM-facing pipeline** from a teammate's research. These are t
 | `/to-tickets` | Breaks the PRD into **vertical-slice** tickets, each declaring its blocking dependencies |
 | `/red-green-refactor` | Forces test-first: write failing test → confirm red → write code → green |
 
-**Vertical slice = each ticket crosses ALL layers** (schema → service → API → frontend), thin but complete. This is the opposite of "do all the DB work, then all the API work" — and it's why the PM gets working, testable output at every step.
+**Vertical slice = each ticket crosses ALL layers** (schema → service → API → frontend), thin but complete. This is the opposite of "do all the DB work, then all the API work", and it's why the PM gets working, testable output at every step.
 
 **Use it as:** the literal template for our PM skills. Adapt the prompts to Our Company's stack.
 
-> Source: [Matt Pocock — Workflow for AI Coding (AI Engineer 2026)](https://leomax.fyi/blog/matt-pocock-workflow-for-ai-coding/)
-
----
+> Source: [Matt Pocock, Workflow for AI Coding (AI Engineer 2026)](https://leomax.fyi/blog/matt-pocock-workflow-for-ai-coding/)
 
 ## 🔁 The autonomous loop (ticket → PR, hands-off)
 
@@ -75,14 +67,12 @@ An agent loop that runs a coding tool **repeatedly until every PRD item is done.
 7. Repeat until all pass (or hit max-iterations)
 ```
 
-**The critical safety insight:** Ralph's guardrail *is* the green CI. Broken code compounds across iterations, so **tests + typecheck are the ratchet** that keeps it safe. It only works if tickets are **right-sized** (one context window each) — which is exactly why `/to-tickets` matters.
+**The critical safety insight:** Ralph's guardrail *is* the green CI. Broken code compounds across iterations, so **tests + typecheck are the ratchet** that keeps it safe. It only works if tickets are **right-sized** (one context window each), which is exactly why `/to-tickets` matters.
 
 - ✅ Right-sized: "add a DB column + migration", "add a UI component"
 - ❌ Too big: "build the dashboard", "add authentication" → must be decomposed
 
 **Use it as:** the pattern for hands-off overnight/AFK feature builds, once tickets are well-scoped.
-
----
 
 ## 🛡️ Guardrail infrastructure (real, copyable)
 
@@ -93,18 +83,14 @@ Claude Code → PreToolUse hook → Policy API → allow / deny / ask
 ```
 Supports **conditional logic**, e.g. *"allow `rm -rf` on `node_modules`, deny it everywhere else."*
 
-**Use it as:** the model for a **centralized, dev-owned policy** governing what all PM agents may do. (Or start simpler with plain hook scripts — see `03`.)
-
----
+**Use it as:** the model for a **centralized, dev-owned policy** governing what all PM agents may do. (Or start simpler with plain hook scripts, see `03`.)
 
 ### [disler/claude-code-hooks-mastery](https://github.com/disler/claude-code-hooks-mastery)
 Reference implementation of the full hook lifecycle with copyable examples (exit-code-2 blocking, the `rm` blocker, etc.).
 
 **Use it as:** the how-to for writing our own hook scripts.
 
----
-
-## 🏭 Full SDLC orchestration plugins (advanced — evaluate later)
+## 🏭 Full SDLC orchestration plugins (advanced, evaluate later)
 
 > ⚠️ These are powerful but sourced from secondary lists and have **drifted in version** since research. Treat counts as illustrative; evaluate before adopting. Good for *inspiration* on how a full pipeline is structured.
 
@@ -113,8 +99,6 @@ Reference implementation of the full hook lifecycle with copyable examples (exit
 
 ### [rohitg00/pro-workflow](https://github.com/rohitg00/pro-workflow)
 Bundles guardrail infra: **parallel git worktrees** + many hook types (quality gates, commit validation, secret scanning) in a `Research → Plan → Implement → Review` flow.
-
----
 
 ## What we actually copy (recommended shortlist)
 
@@ -127,6 +111,4 @@ Bundles guardrail infra: **parallel git worktrees** + many hook types (quality g
 | Hands-off feature loop (later) | snarktank/ralph |
 | Full-pipeline inspiration | great_cto, pro-workflow |
 
----
-
-*Next: `03-guardrails-anti-bug.md` — the specific mechanisms that stop non-devs breaking prod.*
+*Next: `03-guardrails-anti-bug.md`, the specific mechanisms that stop non-devs breaking prod.*

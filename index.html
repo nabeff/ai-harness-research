@@ -41,57 +41,36 @@ hr{border:none;border-top:1px solid var(--border);margin:30px 0}
 @media(max-width:820px){#sidebar{position:static;width:100%;height:auto}#main{margin:0;padding:28px 20px}}
 </style></head>
 <body>
-<nav id="sidebar"><h2>AI Harness</h2><a href="#sec0" data-target="sec0">Overview</a><a href="#sec1" data-target="sec1">🎯 Meeting Brief</a><a href="#sec2" data-target="sec2">🧩 What Is a Harness</a><a href="#sec3" data-target="sec3">📦 Real Repos</a><a href="#sec4" data-target="sec4">🛡️ Guardrails</a><a href="#sec5" data-target="sec5">🗂️ Context Sharing</a><a href="#sec6" data-target="sec6">🏗️ Pipeline</a><a href="#sec7" data-target="sec7">📎 Sources</a></nav>
-<main id="main"><section id="wrap-sec0" data-anchor="sec0"><h1 id="sec0">📚 Our Company AI Harness — Research Pack</h1>
-<p>Everything for the AI Harness workshop, in reading order. All claims verified against Anthropic primary docs + live public repos (deep research, 108 agents, adversarial fact-checking).</p>
-<table><thead><tr><th>#</th><th>File</th><th>Read it for</th></tr></thead><tbody><tr><td>🎯</td><td><strong><a href="00-MEETING-BRIEF.md" target="_blank" rel="noopener">00-MEETING-BRIEF.md</a></strong></td><td><strong>Open this in the meeting.</strong> One-pager: problem, principle, harness, workflow, decisions, ownership.</td></tr><tr><td>🧩</td><td><a href="01-what-is-an-ai-harness.md" target="_blank" rel="noopener">01-what-is-an-ai-harness.md</a></td><td>The &quot;AI Layer&quot; explained — all 6 components (CLAUDE.md, skills, MCP, hooks, subagents, plugins) and why each exists.</td></tr><tr><td>📦</td><td><a href="02-real-examples-and-repos.md" target="_blank" rel="noopener">02-real-examples-and-repos.md</a></td><td>Real repos to copy from — catalogs, PM pipeline skills, the Ralph loop, guardrail infra.</td></tr><tr><td>🛡️</td><td><a href="03-guardrails-anti-bug.md" target="_blank" rel="noopener">03-guardrails-anti-bug.md</a></td><td>The 6-layer defense that stops non-devs breaking prod. <strong>The core of the project.</strong></td></tr><tr><td>🗂️</td><td><a href="04-context-sharing.md" target="_blank" rel="noopener">04-context-sharing.md</a></td><td>Obsidian pricing (verified) vs alternatives — and why the harness belongs in git.</td></tr><tr><td>🏗️</td><td><a href="05-proposed-pipeline.md" target="_blank" rel="noopener">05-proposed-pipeline.md</a></td><td>The concrete plan for the frontend app / the backend repo / the shared schema lib: what devs build, what PMs do, rollout, ownership.</td></tr><tr><td>📎</td><td><a href="06-sources-and-caveats.md" target="_blank" rel="noopener">06-sources-and-caveats.md</a></td><td>Every source, confidence levels, what&#x27;s unverified, one refuted claim.</td></tr></tbody></table>
-<hr>
-<h2>The 30-second version</h2>
-<ul><li><strong>Goal:</strong> let the CEO/PMs vibecode <strong>without breaking prod</strong>.</li><li><strong>How:</strong> devs build a <strong>harness</strong> (safety layer) around the agent; PMs use it.</li><li><strong>The one principle:</strong> *a prompt rule is a request; a hook is a guarantee.* Anything dangerous → hook or CI gate, never a prompt.</li><li><strong>The PM flow:</strong> <code>/grill-me → /write-a-prd → /to-tickets → build → review → PR</code>. PM never touches main.</li><li><strong>Cost:</strong> ~free. Harness lives in git. Obsidian only if we want a human wiki (~$4–5/user/mo for team sync).</li><li><strong>Start small:</strong> the ratchet — every mistake becomes a rule. Pilot on the frontend app with one PM.</li></ul></section><section id="wrap-sec1" data-anchor="sec1"><h1 id="sec1">🎯 Our Company AI Harness — Meeting Brief</h1>
-<blockquote><p><strong>One-pager to open in the meeting.</strong> Everything below is backed by verified research (Anthropic primary docs + real public repos). Full detail lives in the other files in this folder.</p></blockquote>
-<hr>
-<h2>The problem we&#x27;re solving</h2>
-<p>Our CEO and PMs want to <strong>vibecode</strong> — build features with an AI coding agent. Today when non-devs do this, they <strong>break code, introduce bugs, and devs have to clean up after them.</strong></p>
-<p><strong>The fix is not &quot;train the PMs to code better.&quot;</strong> The fix is to build a <strong>harness</strong>: a devs-owned safety layer wrapped around the coding agent, so that a PM *cannot* break prod even if they try — the guardrails are mechanical, not based on the PM being careful.</p>
-<hr>
-<h2>The one principle that makes this work</h2>
-<blockquote><p><strong>A rule written in a prompt is a _request_. A rule written in a _hook_ is a _guarantee_.</strong></p></blockquote>
-<p>Anthropic says this explicitly. Instructions in <code>CLAUDE.md</code> (&quot;never touch <code>.env</code>&quot;, &quot;never push to main&quot;) are advisory — the model can and will ignore them under pressure or a long session. A <strong>hook</strong> (a script that runs automatically before every action) can *hard-block* the action. A hook <code>deny</code> blocks the tool <strong>even if the user runs <code>--dangerously-skip-permissions</code></strong> — the PM literally cannot bypass it.</p>
-<p><strong>So: anything that must never happen goes in a hook or CI gate, never in a prompt.</strong></p>
-<hr>
-<h2>The harness = 6 pluggable pieces (devs build these once)</h2>
-<table><thead><tr><th>Piece</th><th>What it does</th><th>Who owns it</th></tr></thead><tbody><tr><td><strong><code>CLAUDE.md</code></strong></td><td>Persistent project context the agent reads every session (conventions, build commands, architecture)</td><td>Devs</td></tr><tr><td><strong>Skills</strong></td><td>Reusable step-by-step playbooks (<code>/write-a-prd</code>, <code>/deploy</code>, <code>/review</code>) the PM invokes</td><td>Devs</td></tr><tr><td><strong>MCP servers</strong></td><td>Live connections to Jira, Figma, the DB — so &quot;implement ticket ENG-4521&quot; just works</td><td>Devs</td></tr><tr><td><strong>Hooks + permissions</strong></td><td>The <strong>only</strong> deterministic guardrail. Auto-run tests, block dangerous commands, format on save</td><td>Devs</td></tr><tr><td><strong>Subagents / worktrees</strong></td><td>Isolate &amp; parallelize work; a reviewer agent with fresh eyes catches the implementer&#x27;s bugs</td><td>Devs</td></tr><tr><td><strong>Plugins / marketplace</strong></td><td>Package all of the above and distribute to the team with one command</td><td>Devs</td></tr></tbody></table>
-<hr>
-<h2>The PM workflow (what a PM actually does)</h2>
-<p>This is a real, proven pipeline (Matt Pocock&#x27;s <code>.claude</code> setup + the Ralph loop). PM never edits code directly:</p>
-<pre><code>1. /grill-me      → agent interviews the PM until the feature scope is crystal clear
-2. /write-a-prd   → agent writes the spec (PRD)
-3. /to-tickets    → agent splits the PRD into bite-sized &quot;vertical slice&quot; tickets
-4. implement      → agent builds ONE ticket at a time, with a fresh context each time
-5. test + review  → tests + a separate reviewer agent gate every ticket (green CI = safe)
-6. PR             → dev reviews &amp; merges. PM never touches main.</code></pre>
-<p><strong>The safety net is green CI, not the human.</strong> If tests fail, the code doesn&#x27;t ship — automatically.</p>
-<hr>
-<h2>Context sharing — the cheap, correct answer</h2>
-<p><strong>Don&#x27;t buy Obsidian/Notion for the harness itself.</strong> The harness files (<code>CLAUDE.md</code>, skills, hooks) <strong>live in the git repo</strong>. The agent reads them from disk automatically; they&#x27;re versioned, PR-reviewed, and shared for free.</p>
-<ul><li><strong>Obsidian</strong>: app is <strong>free</strong>, and <strong>free for commercial use as of Feb 2026</strong>. Sync is <strong>$4–5/user/mo</strong>, Publish $8–10/site/mo. Fine as a *human* knowledge wiki, <strong>not</strong> where harness files should live.</li><li><strong>Recommendation</strong>: harness files → <strong>git repo</strong>. Human research/notes → Obsidian (free tier) or Notion, your call. See <code>04-context-sharing.md</code>.</li></ul>
-<hr>
-<h2>What we copy instead of building from scratch</h2>
-<ul><li><strong><a href="https://github.com/hesreallyhim/awesome-claude-code" target="_blank" rel="noopener">awesome-claude-code</a></strong> — 50k⭐ catalog of harness resources</li><li><strong><a href="https://github.com/rohitg00/awesome-claude-code-toolkit" target="_blank" rel="noopener">awesome-claude-code-toolkit</a></strong> — 135 agents, 20 hooks, 15 rules, MCP configs — copyable starter kit</li><li><strong><a href="https://github.com/mattpocock/skills" target="_blank" rel="noopener">mattpocock/skills</a></strong> — the exact PM pipeline skills (<code>grill-me</code>, <code>write-a-prd</code>, <code>to-tickets</code>)</li><li><strong><a href="https://github.com/snarktank/ralph" target="_blank" rel="noopener">snarktank/ralph</a></strong> — the autonomous ticket-to-PR loop</li><li><strong><a href="https://github.com/rulebricks/claude-code-guardrails" target="_blank" rel="noopener">rulebricks/claude-code-guardrails</a></strong> — centralized allow/deny/ask policy layer</li></ul>
-<hr>
-<h2>Proposed decision for today</h2>
-<ol><li><strong>Adopt the &quot;harness = devs own it, PMs use it&quot; model.</strong> ✅ / ❌</li><li><strong>Start small (the ratchet):</strong> don&#x27;t build everything up front. Every repeated mistake → a rule. Every repeated playbook → a skill. Every must-never-happen → a hook.</li><li><strong>Pilot on ONE repo</strong> (recommend the frontend app — most PM-visible, UI work) with ONE PM before rolling out.</li><li><strong>Assign ownership</strong> — see the split in <code>05-proposed-pipeline.md</code> and fill the Owner column in your board.</li></ol>
-<hr>
-<h2>Ownership — suggested split (fill in the planning board)</h2>
-<table><thead><tr><th>Area</th><th>Suggested owner</th></tr></thead><tbody><tr><td><code>CLAUDE.md</code> files per repo (the frontend app / the backend repo / the shared schema lib)</td><td>The dev who owns that repo</td></tr><tr><td>Guardrail hooks (block prod, block <code>.env</code>, test gates)</td><td>1 senior dev (security-minded)</td></tr><tr><td>PM pipeline skills (<code>grill-me</code> → <code>to-tickets</code>)</td><td>1 dev + 1 PM pairing</td></tr><tr><td>MCP setup (Jira, Figma, DB)</td><td>Whoever owns infra</td></tr><tr><td>Onboarding the first PM + writing the &quot;PM playbook&quot;</td><td>1 dev champion</td></tr></tbody></table>
-<hr>
-<p>*Full research, citations, and copy-paste config in the other files in this folder. Start with <code>01</code> if you want the &quot;what is a harness&quot; explainer, <code>05</code> for the concrete Our Company plan.*</p></section><section id="wrap-sec2" data-anchor="sec2"><h1 id="sec2">🧩 What Is an &quot;AI Harness&quot;? — The Components Explained</h1>
+<nav id="sidebar"><h2>AI Harness</h2><a href="#sec0" data-target="sec0">✨ The Vision</a><a href="#sec1" data-target="sec1">🧩 What Is a Harness</a><a href="#sec2" data-target="sec2">🚀 The Pipeline</a><a href="#sec3" data-target="sec3">🤖 Review &amp;amp; Auto-Merge</a><a href="#sec4" data-target="sec4">🩹 Self-Healing Bugs</a><a href="#sec5" data-target="sec5">🛡️ Guardrails</a><a href="#sec6" data-target="sec6">📦 Real Examples</a><a href="#sec7" data-target="sec7">🗂️ Context Sharing</a><a href="#sec8" data-target="sec8">🏗️ The Rollout</a><a href="#sec9" data-target="sec9">📎 Sources</a></nav>
+<main id="main"><section id="wrap-sec0" data-anchor="sec0"><h1 id="sec0">The Vision</h1>
+<p>Imagine a PM has an idea in the morning. They describe it out loud. By the afternoon it is live in the product, tested, reviewed, and shipped, and they never opened a code editor. When something breaks in the app, it fixes itself before most people notice. That is where this is going. This page is the short version. The rest of the folder is how it works.</p>
+<h2>What we are building</h2>
+<p>A pipeline that turns ideas into shipped, working software with AI doing the labor and people supplying the judgment. Anyone on the team, technical or not, can build real features by describing what they want. The system handles the writing, testing, reviewing, and shipping, and it refuses to let anything broken reach production.</p>
+<p>This is not &quot;let AI write code and hope.&quot; It is a controlled assembly line with a gate at every step. Work only moves forward when it passes the gate, so a vague idea, a bad design, or buggy code physically cannot make it to the end. The line runs on its own, and it supervises itself.</p>
+<h2>The three big ideas</h2>
+<p><strong>Anyone can build.</strong> A PM speaks an idea, the system interviews them until it is clear, writes the spec, designs the screens, breaks it into small tasks, and builds them. The PM&#x27;s job is to describe and to judge, never to write code.</p>
+<p><strong>It reviews and ships itself.</strong> When a piece of work is done, an AI reviewer reads it against the original request and the team&#x27;s rules. If it is clean and the tests pass, it merges on its own. If something is wrong, it is sent back with clear reasons and fixed automatically. The system is dependable enough to move safe work forward without waiting on anyone.</p>
+<p><strong>It heals itself.</strong> When a bug hits the live app, the system catches it, understands it, writes a proper ticket, and pushes that ticket into the same pipeline that builds everything else. Bugs become fixes without anyone having to notice and file them.</p>
+<h2>Why it is safe</h2>
+<p>The safety is mechanical, not a matter of being careful. A few ideas do all the work:</p>
+<blockquote><p>A rule written as a suggestion is a request the AI can ignore. A rule enforced by the system is a guarantee it cannot.</p></blockquote>
+<p>Anything that must never happen (touching secrets, deleting data, shipping to production without passing the gate) is enforced by the machinery, not by asking nicely. The person using the system cannot bypass it, because the guardrails do not depend on them. The worst thing that can happen is that a piece of work does not ship. Nothing reaches users without passing tests, passing review, and clearing the rules the team set once.</p>
+<h2>How the work flows</h2>
+<pre><code> IDEA ─▶ GRILL ─▶ SPEC ─▶ DESIGN ─▶ TICKETS ─▶ BUILD ─▶ REVIEW ─▶ MERGE ─▶ WATCH
+  speak  agent    written  real     small,     AI      AI judges  auto on   bugs file
+  it     asks     for you  design   ordered    writes  vs the     green,    themselves
+         until             system   pieces     + tests  spec       reasons   and loop
+         clear                                                     on reject  back</code></pre>
+<p>Humans supply judgment (what to build, which design, is this good enough). The machine supplies labor (writing, testing, reviewing, shipping, watching). The gates make it trustworthy.</p>
+<h2>Reading order</h2>
+<ul><li><strong>01 What is a harness</strong> the foundation, the pieces the whole thing is built from</li><li><strong>07 The autonomous pipeline</strong> the full line from idea to shipped, station by station</li><li><strong>08 AI review and auto-merge</strong> how the system reviews work and ships it on its own, dependably</li><li><strong>09 Self-healing bugs</strong> how bugs file and fix themselves</li><li><strong>03 Guardrails</strong> why non-technical people cannot break anything</li><li><strong>02 Real examples</strong> the real tools and repos this is built from</li><li><strong>04 Context sharing</strong> where the team&#x27;s shared knowledge lives</li><li><strong>05 The rollout</strong> how we bring it in, step by step, and who owns what</li></ul>
+<h2>The long game</h2>
+<p>This is not a tool the team operates forever by hand. It is a system that gets better on its own. Every mistake it makes becomes a rule so it never repeats it. Every real bug becomes a lesson that walls off a whole class of future bugs. It gets more capable and more dependable every week, which frees the team to spend their attention on the only thing that still needs a human: deciding what is worth building.</p></section><section id="wrap-sec1" data-anchor="sec1"><h1 id="sec1">🧩 What Is an &quot;AI Harness&quot;?, The Components Explained</h1>
 <blockquote><p>a teammate&#x27;s planning board calls this the <strong>&quot;AI Layer&quot;</strong>: the conventions, processes, and tools you wrap <strong>around</strong> the agent. The model (Claude, GPT…) is the engine. <strong>You build the harness.</strong> This file explains each piece, what it does, and *why it exists*, all grounded in Anthropic&#x27;s own documentation.</p></blockquote>
-<hr>
 <h2>The mental model</h2>
 <pre><code>              ┌─────────────────────────────────────────────┐
               │                THE HARNESS                   │
-              │   (the AI Layer — YOU build this)            │
+              │   (the AI Layer, YOU build this)            │
               │                                              │
               │   CLAUDE.md · Skills · MCP · Hooks ·         │
               │   Subagents · Worktrees · Plugins            │
@@ -105,76 +84,261 @@ hr{border:none;border-top:1px solid var(--border);margin:30px 0}
               │        │   └───────────────┘    │            │
               │        └───────────────────────┘            │
               └─────────────────────────────────────────────┘</code></pre>
-<p><strong>Key insight:</strong> the model is a commodity you don&#x27;t control. The *harness* is where all your leverage is — it&#x27;s the difference between &quot;PM breaks prod&quot; and &quot;PM ships a clean PR.&quot;</p>
-<blockquote><p>Source: <a href="https://code.claude.com/docs/en/features-overview" target="_blank" rel="noopener">Anthropic — Extend Claude Code / Features Overview</a>: *&quot;Extensions plug into different parts of the agentic loop.&quot;*</p></blockquote>
-<hr>
+<p><strong>Key insight:</strong> the model is a commodity you don&#x27;t control. The *harness* is where all your leverage is, it&#x27;s the difference between &quot;PM breaks prod&quot; and &quot;PM ships a clean PR.&quot;</p>
+<blockquote><p>Source: <a href="https://code.claude.com/docs/en/features-overview" target="_blank" rel="noopener">Anthropic, Extend Claude Code / Features Overview</a>: *&quot;Extensions plug into different parts of the agentic loop.&quot;*</p></blockquote>
 <h2>The 6 components (verified against Anthropic docs)</h2>
-<h3>1. <code>CLAUDE.md</code> — persistent memory / rules</h3>
+<h3>1. <code>CLAUDE.md</code>, persistent memory / rules</h3>
 <p><strong>What:</strong> A markdown file the agent reads <strong>every session automatically</strong>. Holds build commands, directory layout, coding conventions, &quot;how we do things here.&quot;</p>
 <p><strong>Why it matters for us:</strong></p>
-<ul><li>The agent discovers <code>CLAUDE.md</code> by <strong>walking up the directory tree</strong> — so a monorepo can have a scoped file per package. the frontend app gets its own, the backend repo gets its own, the shared schema lib gets its own.</li><li>Root-level files <strong>survive compaction</strong> (re-read from disk after <code>/compact</code>), so the core rules never get &quot;forgotten&quot; mid-session.</li><li><strong>Keep each under ~200 lines</strong> and assign an owner.</li></ul>
+<ul><li>The agent discovers <code>CLAUDE.md</code> by <strong>walking up the directory tree</strong>, so a monorepo can have a scoped file per package. the frontend app gets its own, the backend repo gets its own, the shared schema lib gets its own.</li><li>Root-level files <strong>survive compaction</strong> (re-read from disk after <code>/compact</code>), so the core rules never get &quot;forgotten&quot; mid-session.</li><li><strong>Keep each under ~200 lines</strong> and assign an owner.</li></ul>
 <p><strong>This is where &quot;the ratchet&quot; lives:</strong> every time the agent gets a convention wrong twice, you add one line here and it never makes that mistake again.</p>
 <blockquote><p>Sources: <a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">Anthropic Memory docs</a> · <a href="https://resources.anthropic.com/hubfs/Claude%20Code%20Advanced%20Patterns_%20Subagents,%20MCP,%20and%20Scaling%20to%20Real%20Codebases.pdf" target="_blank" rel="noopener">Advanced Patterns deck</a></p></blockquote>
-<hr>
-<h3>2. Skills — reusable playbooks</h3>
-<p><strong>What:</strong> A folder with a <code>SKILL.md</code> (YAML frontmatter: <code>name</code> + <code>description</code>). A step-by-step procedure the agent runs on demand — deploy flows, review checklists, &quot;write a PRD.&quot;</p>
+<h3>2. Skills, reusable playbooks</h3>
+<p><strong>What:</strong> A folder with a <code>SKILL.md</code> (YAML frontmatter: <code>name</code> + <code>description</code>). A step-by-step procedure the agent runs on demand, deploy flows, review checklists, &quot;write a PRD.&quot;</p>
 <p><strong>Why it matters for us:</strong></p>
-<ul><li><strong>This is the PM&#x27;s main interface.</strong> A PM types <code>/write-a-prd</code> and gets a guided, repeatable flow — no coding knowledge needed.</li><li><strong>Progressive disclosure:</strong> only the name + description load at startup (cheap); the full body loads only when invoked. So you can have 50 skills without bloating context.</li><li><strong>Procedural stuff belongs in a Skill, not <code>CLAUDE.md</code>.</strong> Rule of thumb: *facts/conventions → CLAUDE.md; step-by-step procedures → Skill.*</li><li>Distributable to the whole team as a plugin: <code>/plugin marketplace add &lt;repo&gt;</code> then <code>/plugin install</code>.</li></ul>
+<ul><li><strong>This is the PM&#x27;s main interface.</strong> A PM types <code>/write-a-prd</code> and gets a guided, repeatable flow, no coding knowledge needed.</li><li><strong>Progressive disclosure:</strong> only the name + description load at startup (cheap); the full body loads only when invoked. So you can have 50 skills without bloating context.</li><li><strong>Procedural stuff belongs in a Skill, not <code>CLAUDE.md</code>.</strong> Rule of thumb: *facts/conventions → CLAUDE.md; step-by-step procedures → Skill.*</li><li>Distributable to the whole team as a plugin: <code>/plugin marketplace add &lt;repo&gt;</code> then <code>/plugin install</code>.</li></ul>
 <blockquote><p>Sources: <a href="https://github.com/anthropics/skills" target="_blank" rel="noopener">anthropics/skills</a> · <a href="https://claude.com/blog/steering-claude-code-skills-hooks-rules-subagents-and-more" target="_blank" rel="noopener">Steering Claude Code blog</a> · <a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview" target="_blank" rel="noopener">Agent Skills overview</a></p></blockquote>
-<hr>
-<h3>3. MCP servers — connections to the outside world</h3>
-<p><strong>What:</strong> Model Context Protocol — an open standard that gives the agent <strong>direct, live access</strong> to external systems: Jira, Figma, the database, browsers (Playwright), internal APIs. Added with <code>claude mcp add &lt;name&gt;</code>.</p>
+<h3>3. MCP servers, connections to the outside world</h3>
+<p><strong>What:</strong> Model Context Protocol, an open standard that gives the agent <strong>direct, live access</strong> to external systems: Jira, Figma, the database, browsers (Playwright), internal APIs. Added with <code>claude mcp add &lt;name&gt;</code>.</p>
 <p><strong>Why it matters for us:</strong></p>
-<ul><li>A PM can say *&quot;Add the feature described in JIRA issue ENG-4521&quot;* and the agent <strong>pulls the ticket itself</strong> — no copy-paste.</li><li>*&quot;Update the component to match the new Figma design&quot;* → the agent reads the Figma frame directly. This is the <strong>Figma-to-code fidelity</strong> path (see <code>05</code>).</li><li>Connect a DB (read-only!) so the agent can understand the schema.</li><li><strong>Rule of thumb:</strong> connect an MCP server whenever you catch yourself copy-pasting data into the chat.</li></ul>
+<ul><li>A PM can say *&quot;Add the feature described in JIRA issue ENG-4521&quot;* and the agent <strong>pulls the ticket itself</strong>, no copy-paste.</li><li>*&quot;Update the component to match the new Figma design&quot;* → the agent reads the Figma frame directly. This is the <strong>Figma-to-code fidelity</strong> path (see <code>05</code>).</li><li>Connect a DB (read-only!) so the agent can understand the schema.</li><li><strong>Rule of thumb:</strong> connect an MCP server whenever you catch yourself copy-pasting data into the chat.</li></ul>
 <blockquote><p>Sources: <a href="https://code.claude.com/docs/en/mcp" target="_blank" rel="noopener">Anthropic MCP docs</a> · <a href="https://resources.anthropic.com/hubfs/Claude%20Code%20Advanced%20Patterns_%20Subagents,%20MCP,%20and%20Scaling%20to%20Real%20Codebases.pdf" target="_blank" rel="noopener">Advanced Patterns deck</a></p></blockquote>
-<hr>
-<h3>4. Hooks + permissions — <strong>the ONLY real guardrail</strong> ⚠️</h3>
+<h3>4. Hooks + permissions, <strong>the ONLY real guardrail</strong> ⚠️</h3>
 <p><strong>What:</strong> Scripts that fire <strong>automatically</strong> on lifecycle events (before a tool runs, after an edit, on session start…). ~30 events total: <code>UserPromptSubmit</code>, <code>PreToolUse</code>, <code>PostToolUse</code>, <code>Stop</code>, <code>PreCompact</code>, etc.</p>
 <p><strong>Why this is the single most important piece for us:</strong></p>
-<blockquote><p><strong>A <code>CLAUDE.md</code> instruction is a request the model may ignore. A <code>PreToolUse</code> hook that blocks the action is enforcement.</strong> — Anthropic</p></blockquote>
-<ul><li>A <code>PreToolUse</code> hook returns <strong>allow / deny / ask</strong> (or exit code 2) <strong>before</strong> a tool runs. Anthropic ships an example that blocks <code>rm -rf</code>.</li><li>A hook <code>deny</code> <strong>cannot be bypassed</strong> — it blocks even under <code>--dangerously-skip-permissions</code>.</li><li>Use hooks to: auto-run tests after every edit, block edits to <code>.env</code>, block pushes to <code>main</code>, auto-format, scan for secrets, post to Slack on completion.</li></ul>
+<blockquote><p><strong>A <code>CLAUDE.md</code> instruction is a request the model may ignore. A <code>PreToolUse</code> hook that blocks the action is enforcement.</strong>, Anthropic</p></blockquote>
+<ul><li>A <code>PreToolUse</code> hook returns <strong>allow / deny / ask</strong> (or exit code 2) <strong>before</strong> a tool runs. Anthropic ships an example that blocks <code>rm -rf</code>.</li><li>A hook <code>deny</code> <strong>cannot be bypassed</strong>, it blocks even under <code>--dangerously-skip-permissions</code>.</li><li>Use hooks to: auto-run tests after every edit, block edits to <code>.env</code>, block pushes to <code>main</code>, auto-format, scan for secrets, post to Slack on completion.</li></ul>
 <p><strong>This is why non-devs can&#x27;t break prod: the guardrails are mechanical, not &quot;please be careful.&quot;</strong></p>
 <blockquote><p>Sources: <a href="https://code.claude.com/docs/en/hooks" target="_blank" rel="noopener">Anthropic Hooks docs</a> · <a href="https://claude.com/blog/steering-claude-code-skills-hooks-rules-subagents-and-more" target="_blank" rel="noopener">Steering blog</a> · <a href="https://github.com/disler/claude-code-hooks-mastery" target="_blank" rel="noopener">claude-code-hooks-mastery</a></p></blockquote>
-<hr>
-<h3>5. Subagents, worktrees &amp; agent teams — orchestration + isolation</h3>
+<h3>5. Subagents, worktrees &amp; agent teams, orchestration + isolation</h3>
 <p><strong>What:</strong> Three tiers of parallelism/isolation (per Anthropic&#x27;s Advanced Patterns deck):</p>
-<ol><li><strong>Parallel Claude</strong> — multiple agents, each in its own <strong>git worktree</strong> (<code>claude --worktree</code>), so they can&#x27;t clobber each other&#x27;s files.</li><li><strong>Subagents</strong> — delegated focused subtasks that run in <strong>isolated context</strong> with <strong>limited tool access</strong>, returning just a summary. A *code-reviewer* subagent is the classic example.</li><li><strong>Agent Teams</strong> — a big task split across coordinating agents. ⚠️ <strong>Experimental / disabled by default</strong> — don&#x27;t rely on this yet.</li></ol>
+<ol><li><strong>Parallel Claude</strong>, multiple agents, each in its own <strong>git worktree</strong> (<code>claude --worktree</code>), so they can&#x27;t clobber each other&#x27;s files.</li><li><strong>Subagents</strong>, delegated focused subtasks that run in <strong>isolated context</strong> with <strong>limited tool access</strong>, returning just a summary. A *code-reviewer* subagent is the classic example.</li><li><strong>Agent Teams</strong>, a big task split across coordinating agents. ⚠️ <strong>Experimental / disabled by default</strong>, don&#x27;t rely on this yet.</li></ol>
 <p><strong>Why it matters for us:</strong></p>
 <ul><li><strong>Fresh-context review</strong> (Matt Pocock&#x27;s principle): the agent that *wrote* the code is &quot;in the dumb zone&quot; and misses its own bugs. A <strong>separate reviewer subagent with fresh eyes catches them.</strong> This is a huge anti-bug lever.</li><li><strong>Worktrees = sandboxing:</strong> the PM&#x27;s agent works in an isolated copy of the repo; nothing touches the real branch until a PR.</li></ul>
 <blockquote><p>Sources: <a href="https://resources.anthropic.com/hubfs/Claude%20Code%20Advanced%20Patterns_%20Subagents,%20MCP,%20and%20Scaling%20to%20Real%20Codebases.pdf" target="_blank" rel="noopener">Advanced Patterns deck</a> · <a href="https://code.claude.com/docs/en/agents" target="_blank" rel="noopener">Anthropic Agents docs</a></p></blockquote>
-<hr>
-<h3>6. Plugins &amp; marketplaces — packaging + distribution</h3>
+<h3>6. Plugins &amp; marketplaces, packaging + distribution</h3>
 <p><strong>What:</strong> Bundle CLAUDE.md conventions, skills, hooks, and MCP configs into a <strong>plugin</strong>, publish it to a <strong>marketplace</strong> (a git repo), and the whole team installs it with one command.</p>
 <p><strong>Why it matters for us:</strong> this is <strong>how devs hand the harness to PMs.</strong> Devs maintain one plugin repo; PMs run <code>/plugin install company-harness</code> and get all the guardrails, skills, and rules instantly. Update the repo → everyone gets the update.</p>
-<blockquote><p>Source: <a href="https://code.claude.com/docs/en/discover-plugins" target="_blank" rel="noopener">Anthropic — Discover plugins</a></p></blockquote>
-<hr>
-<h2>Summary table — what goes where</h2>
-<table><thead><tr><th>If it&#x27;s a…</th><th>Put it in a…</th><th>Because</th></tr></thead><tbody><tr><td>Fact / convention (&quot;we use pnpm&quot;)</td><td><code>CLAUDE.md</code></td><td>Loaded every session</td></tr><tr><td>Repeatable procedure (&quot;how to write a PRD&quot;)</td><td><strong>Skill</strong></td><td>Invoked on demand, progressive disclosure</td></tr><tr><td>Connection to Jira / Figma / DB</td><td><strong>MCP server</strong></td><td>Live external access</td></tr><tr><td>Rule that must <strong>never</strong> be broken</td><td><strong>Hook</strong></td><td>Deterministic — can&#x27;t be ignored</td></tr><tr><td>Focused sub-task / fresh-eyes review</td><td><strong>Subagent</strong></td><td>Isolated context</td></tr><tr><td>Parallel work that can&#x27;t conflict</td><td><strong>Worktree</strong></td><td>File isolation</td></tr><tr><td>Something to give the whole team</td><td><strong>Plugin/marketplace</strong></td><td>One-command distribution</td></tr></tbody></table>
-<hr>
-<p>*Next: <code>02-real-examples-and-repos.md</code> for concrete repos to copy from.*</p></section><section id="wrap-sec3" data-anchor="sec3"><h1 id="sec3">📦 Real Examples &amp; Repos to Copy From</h1>
+<blockquote><p>Source: <a href="https://code.claude.com/docs/en/discover-plugins" target="_blank" rel="noopener">Anthropic, Discover plugins</a></p></blockquote>
+<h2>Summary table, what goes where</h2>
+<table><thead><tr><th>If it&#x27;s a…</th><th>Put it in a…</th><th>Because</th></tr></thead><tbody><tr><td>Fact / convention (&quot;we use pnpm&quot;)</td><td><code>CLAUDE.md</code></td><td>Loaded every session</td></tr><tr><td>Repeatable procedure (&quot;how to write a PRD&quot;)</td><td><strong>Skill</strong></td><td>Invoked on demand, progressive disclosure</td></tr><tr><td>Connection to Jira / Figma / DB</td><td><strong>MCP server</strong></td><td>Live external access</td></tr><tr><td>Rule that must <strong>never</strong> be broken</td><td><strong>Hook</strong></td><td>Deterministic, can&#x27;t be ignored</td></tr><tr><td>Focused sub-task / fresh-eyes review</td><td><strong>Subagent</strong></td><td>Isolated context</td></tr><tr><td>Parallel work that can&#x27;t conflict</td><td><strong>Worktree</strong></td><td>File isolation</td></tr><tr><td>Something to give the whole team</td><td><strong>Plugin/marketplace</strong></td><td>One-command distribution</td></tr></tbody></table>
+<p>*Next: <code>02-real-examples-and-repos.md</code> for concrete repos to copy from.*</p></section><section id="wrap-sec2" data-anchor="sec2"><h1 id="sec2">The Autonomous Pipeline</h1>
+<p>The harness is the foundation. This is where it goes: a pipeline that carries an idea from a sentence in someone&#x27;s head all the way to live, working code, with the AI doing the heavy lifting at every stage and humans stepping in only where judgment actually matters. Think of it as an assembly line where each station is an AI agent with one job, and the line only moves forward when the work passes the gate.</p>
+<h2>The full line, end to end</h2>
+<pre><code> IDEA ─▶ GRILL ─▶ PRD ─▶ DESIGN ─▶ TICKETS ─▶ BUILD ─▶ REVIEW ─▶ MERGE ─▶ WATCH
+   │       │       │        │          │         │         │         │        │
+ a PM   agent   spec is  Figma +   vertical  agent    AI judges  auto on   bug found
+ speaks  asks   written  proto     slices,   writes   the PR     green,    creates a
+ an idea until           variants  ordered   the code against    reasons   ticket and
+        scope is                   by deps            the spec   on reject  loops back
+        clear</code></pre>
+<p>Each station below says what the agent does, what the gate checks, and where a human is in the loop.</p>
+<h2>Station 1 · Grill</h2>
+<p>The PM speaks a rough idea. A &quot;grilling&quot; agent interviews them like a sharp product lead would: what problem, for whom, what does success look like, what happens at the edges, what is explicitly out of scope. It refuses to move on while anything is vague. The output is a set of answers concrete enough to write down.</p>
+<p>Why it matters: most bad AI code traces back to a vague request. Grilling front-loads the thinking so the machine is never guessing.</p>
+<p>Human in the loop: the PM, answering questions. That is the only human work in this whole station.</p>
+<h2>Station 2 · PRD</h2>
+<p>A second agent turns those answers into a structured product spec (a PRD). This is not a document anyone reads cover to cover. It is fuel for the next stations, a precise description the downstream agents consume. It captures the user problem, the solution, target metrics, and constraints.</p>
+<p>Gate: the PM skims it and confirms &quot;yes, that is what I meant.&quot; One glance, plain English.</p>
+<h2>Station 3 · Design</h2>
+<p>For anything with a UI, a design agent generates several visual variations as clickable prototypes, pulling from the existing design system so it looks like the real product and not generic AI output. The team picks the one that feels right, or asks for another round. The chosen design becomes a reference the coding agents can see directly.</p>
+<p>Why it matters: without a visual reference, coding agents invent their own look. Feeding them the real design system is what makes the output actually match the brand.</p>
+<p>Human in the loop: pick the winning variation. Taste is a human call.</p>
+<h2>Station 4 · Tickets</h2>
+<p>A &quot;to-tickets&quot; agent breaks the spec into small, buildable pieces. The key discipline: each ticket is a vertical slice, a thin piece that goes all the way through the stack (data, logic, interface) rather than a horizontal layer. Each ticket declares which other tickets block it, so the work has a natural order. These land on the Kanban board automatically.</p>
+<p>Why it matters: small, ordered, self-contained tickets are what let the AI finish each one cleanly in a single focused session. Oversized tickets are the number one cause of sloppy AI code.</p>
+<h2>Station 5 · Build</h2>
+<p>An implementation agent picks up one ticket at a time with a fresh, uncluttered context. It reads the ticket, explores the relevant code, plans, writes the change, and runs the tests and type checks itself, iterating until they pass. It works on an isolated branch, never on the live code. When green, it opens a pull request linked back to the ticket.</p>
+<p>The important shift here: this is a loop, not a one-shot prompt. The agent is given checks it can run on its own, and it keeps going until the checks are satisfied. That self-verification is what turns &quot;a plausible guess&quot; into &quot;code that actually compiles and passes tests.&quot;</p>
+<h2>Station 6 · Review (the AI gatekeeper)</h2>
+<p>This is the part you asked to push hardest on, so it gets its own file: <strong>08-ai-review-and-auto-merge.md</strong>. In short: when the PR opens, one or more reviewer agents read the diff with fresh eyes and judge it against the original requirements and the team&#x27;s rules. They post findings tagged by severity. Nothing here relies on the agent that wrote the code to catch its own mistakes, the reviewer is deliberately separate.</p>
+<h2>Station 7 · Merge (dependable, automatic)</h2>
+<p>If the review comes back clean and the tests are green, the change merges on its own and the ticket closes. If the review finds something serious, the PR is rejected with a clear written reason and looped back to the build station for a fix. This is the &quot;dependable to us&quot; behavior: the system moves work forward by itself when it is safe, and stops itself when it is not. Full mechanics in <strong>08-ai-review-and-auto-merge.md</strong>.</p>
+<h2>Station 8 · Watch (self-healing)</h2>
+<p>Once code is live, a monitoring layer watches for real errors from real users. When a bug surfaces, the system automatically opens a ticket with the error, the likely cause, who is affected, and a first guess at the fix, then feeds that ticket straight back to the top of the line. The loop closes: bugs become tickets become fixes without anyone having to notice and file them by hand. Full mechanics in <strong>09-self-healing-bugs.md</strong>.</p>
+<h2>The shape of it</h2>
+<p>Read the whole thing top to bottom and the pattern is clear: humans supply judgment (what to build, which design, is this good enough), and the machine supplies labor (writing, testing, reviewing, shipping, watching). The gates are what make it trustworthy. Work only advances through a gate it has passed, so a weak idea, a bad design, or broken code physically cannot reach production. The line is autonomous, but it is not unsupervised. It supervises itself.</p>
+<h2>Where the creativity compounds</h2>
+<p>A few moves turn this from a nice diagram into something genuinely powerful:</p>
+<p><strong>Run the line at night.</strong> Once tickets are well shaped, the build and review stations can run unattended in a loop, working through the backlog while the team sleeps. Morning brings a stack of green, reviewed pull requests ready to merge.</p>
+<p><strong>Let the line feed itself.</strong> The watch station files bugs, the bugs become tickets, the tickets get built and reviewed and merged. Over time a meaningful share of maintenance work flows through with no human origination at all.</p>
+<p><strong>Make the line teach itself.</strong> Every rejected review and every real bug is a lesson. Fold each one back into the rules, and the same mistake never returns. The pipeline gets more dependable every week on its own, which is the real long game here: not a tool the team operates, but a system that quietly gets better while they focus on what to build next.</p></section><section id="wrap-sec3" data-anchor="sec3"><h1 id="sec3">AI Review and Auto-Merge</h1>
+<p>This is the heart of the &quot;dependable to us&quot; idea. A PM finishes a piece of work and opens a pull request. Instead of waiting for a developer to find time, an AI reviewer reads it, checks it against what was actually asked for, and either lets it through or sends it back with reasons. The goal is a system you can trust to move safe work forward on its own and to stop unsafe work by itself.</p>
+<h2>What actually happens when a PR opens</h2>
+<pre><code> PR opens
+    │
+    ▼
+ ┌──────────────────────────────────────────┐
+ │  Automated checks run in parallel         │
+ │   • tests + type check + lint (CI)        │
+ │   • AI reviewer reads the diff vs the spec │
+ │   • security review scans for risks        │
+ └──────────────────────────────────────────┘
+    │
+    ▼
+ Each reviewer posts findings tagged by severity
+ (blocking · important · minor · nitpick)
+    │
+    ▼
+ ┌──────────── the decision ────────────┐
+ │  MERGE if:                            │
+ │    • tests green                       │
+ │    • zero blocking / important findings│
+ │    • requirements satisfied            │
+ │  REJECT otherwise, with written reasons│
+ └───────────────────────────────────────┘
+    │
+    ├── clean  ─▶ merges automatically, ticket closes
+    └── issues ─▶ sent back to the build agent to fix, then re-reviewed</code></pre>
+<h2>The honest mechanics (so we build it right)</h2>
+<p>There is one real constraint worth naming up front, because it shapes the whole design. The AI reviewer comments through a bot identity, and a bot cannot formally &quot;approve&quot; a pull request the way a person can. That sounds like a limitation. It is actually the thing that makes this safe.</p>
+<p>So the design does not ask the AI to flip the final switch. Instead the AI produces a clear, machine-readable verdict (how many blocking issues, how many important, requirements met yes or no), and the pipeline itself reads that verdict and decides whether to merge. The intelligence comes from the AI. The final action comes from a simple, auditable rule in the automation. That separation is exactly what you want: a smart judge and a dumb, predictable executioner. No single component can both decide and act, which means nothing goes to production on a whim.</p>
+<p>In plain terms:</p>
+<blockquote><p>The AI decides whether the work is good. The pipeline decides whether to merge, by reading a rule anyone can inspect. When both line up, the merge happens with no human in the middle. When they do not, it stops.</p></blockquote>
+<h2>What the reviewer checks</h2>
+<p>The reviewer is not just looking for typos. It is given the original requirements and the team&#x27;s rules, and it judges the change across several angles at once:</p>
+<ul><li>Does it actually do what the ticket asked for, all of it, nothing missing</li><li>Does it break anything that used to work</li><li>Are there security risks (leaked secrets, unsafe input, exposed data)</li><li>Does it follow the team&#x27;s conventions and design system</li><li>Are there tests, and do they cover the real behavior</li><li>Is it readable and maintainable, or a mess someone will regret</li></ul>
+<p>Each finding gets a severity. Blocking and important findings stop the merge. Minor notes and nitpicks are recorded but do not hold anything up. That severity split is what lets the system be strict where it counts and relaxed where it does not, instead of blocking on every stylistic quibble.</p>
+<h2>The fresh-eyes rule</h2>
+<p>A subtle but critical point: the reviewer must be a different agent from the one that wrote the code, starting clean. An agent that just spent a long session writing a feature is, in a real sense, too close to it. It has convinced itself the code is right and it will wave its own mistakes through. A fresh reviewer that sees only the diff and the requirements, with none of the author&#x27;s reasoning, catches what the author cannot. This is not a nice-to-have. It is the difference between a review that works and a rubber stamp.</p>
+<h2>Why this is safe even when it is wrong</h2>
+<p>The reviewer will sometimes be wrong. That is fine, because it is never the last line of defense, it is one of several:</p>
+<ul><li>The tests still have to pass. An AI opinion cannot override red tests.</li><li>The security scan runs independently.</li><li>Branch protection means the change lands on a safe branch and goes through the same gate as everything else.</li><li>Anything genuinely high-stakes can be routed to a human automatically (see below).</li></ul>
+<p>The worst realistic outcome is a pull request that does not merge, or occasionally one that gets sent back when it did not need to be. Neither of those breaks production. The system fails toward &quot;nothing ships&quot; rather than &quot;something bad ships,&quot; which is the correct direction to fail.</p>
+<h2>Turning the dial: from assisted to autonomous</h2>
+<p>You do not flip this on at full strength on day one. You turn a dial as trust grows, and this is where being deliberate pays off:</p>
+<p><strong>Level 1, assisted.</strong> The AI reviews and comments. A developer still clicks merge. The team watches how good the reviews are.</p>
+<p><strong>Level 2, gated auto-merge on low-risk work.</strong> For small, well-understood changes (copy edits, a new component, a config tweak), if tests are green and the AI review is clean, the pipeline merges on its own. Anything risky still waits for a human. This is the sweet spot to start earning trust.</p>
+<p><strong>Level 3, autonomous by default.</strong> Most work merges on its own. Humans are pulled in only by exception, when a change touches something sensitive (payments, auth, data migrations, infrastructure), or when the reviewer itself flags &quot;this needs a person.&quot;</p>
+<p>The dial is set by rules the team writes and can change any day. A change to a payment file always needs a human. A change to a marketing page can fly through. The system knows the difference because the team told it once, in a rule, and never has to repeat it.</p>
+<h2>What to build, concretely</h2>
+<p>The pieces here are real and available today:</p>
+<ul><li>A CI job that runs an AI reviewer on every pull request in headless mode, posting structured, severity-tagged findings.</li><li>A separate security review job running in parallel.</li><li>A small merge rule in the pipeline that reads the severity counts plus the test result and decides: merge, or send back with the written reasons attached.</li><li>A rejection path that hands the findings back to the build agent so it fixes and re-submits, then the whole gate runs again.</li><li>A routing rule that sends sensitive changes to a human regardless of the AI verdict.</li></ul>
+<p>None of this requires inventing new technology. It requires wiring existing pieces into a loop and setting the dial where the team is comfortable, then turning it up as the reviews prove themselves.</p>
+<p>*Sources for the mechanics behind this file are listed in 06-sources.md (Claude Code Code Review docs, the GitHub-native issue-to-merge loop, security review action).*</p></section><section id="wrap-sec4" data-anchor="sec4"><h1 id="sec4">Self-Healing: Bugs That File Themselves</h1>
+<p>Today a bug in the app gets noticed by a user or a team member, someone remembers to write it up, it sits in a backlog, and eventually a developer picks it up. Every step in that chain is slow and lossy. The self-healing idea removes the human origination entirely: the moment something breaks in production, the system sees it, understands it, files a proper ticket, and pushes that ticket into the same pipeline that builds everything else. The loop closes on itself.</p>
+<h2>The loop</h2>
+<pre><code> real user hits a bug
+        │
+        ▼
+ monitoring catches the error (stack trace, context, frequency)
+        │
+        ▼
+ an agent investigates:
+   • what broke and where
+   • which recent change likely caused it
+   • how many users are affected
+   • a first hypothesis for the fix
+        │
+        ▼
+ a ticket is created automatically, fully written
+        │
+        ▼
+ the ticket enters the pipeline like any other
+   (build ─▶ review ─▶ merge)
+        │
+        ▼
+ fix ships · the ticket closes · the loop is done</code></pre>
+<h2>Station by station</h2>
+<p><strong>Catch it.</strong> An error monitoring layer sits in the live app and records real failures as they happen, with the full technical context: what the error was, where in the code, what the user was doing, and how often it is occurring. This part is mature, off-the-shelf technology. The app already knows when it is hurting; we just have to listen.</p>
+<p><strong>Understand it.</strong> An investigation agent takes the raw error and does what a good developer does first: it reads the stack trace, looks at what changed recently, correlates the error with the most likely causative change, estimates the blast radius (one user or ten thousand), and forms a first guess at the root cause. Instead of a cryptic error dump, the output is a human-readable explanation.</p>
+<p><strong>File it.</strong> The system opens a ticket that is actually good: a clear title, the error and how to reproduce it, the suspected cause, the affected users, a link to the pull request that probably introduced it, and a suggested direction for the fix. This is a better bug report than most humans write, and it is written in seconds, every time, without anyone remembering to do it.</p>
+<p><strong>Fix it.</strong> That ticket is not special. It flows into the exact same pipeline as feature work: an agent picks it up, writes the fix on an isolated branch, tests it, opens a pull request, and the AI reviewer judges it. A bug fix gets the same gates as everything else, so a hurried fix cannot itself break something new.</p>
+<p><strong>Close the loop.</strong> The fix ships, the monitoring confirms the error has stopped, and the ticket closes. Nobody had to notice the bug, nobody had to write it up, nobody had to remember to follow up. The system healed itself.</p>
+<h2>Prioritizing on its own</h2>
+<p>Not every bug deserves the same urgency, and the system can tell the difference without being asked. An error hitting thousands of users on the checkout page is not the same as a cosmetic glitch one person saw once. Because the investigation step already estimates severity and reach, the pipeline can route accordingly: the serious ones jump the queue and can even pull in a human immediately, while the minor ones wait their turn in the normal flow. The team wakes up to &quot;we caught and fixed a payment bug at 3am, here is what happened,&quot; not to an outage.</p>
+<h2>Why this changes the math</h2>
+<p>Two things make this more than a convenience.</p>
+<p>First, it collapses the time between a bug appearing and a fix being in flight from days to minutes. The most expensive part of a bug is usually how long it lives, not how hard it is to fix. Catching and starting the fix immediately shrinks that cost dramatically.</p>
+<p>First-mile honesty: the system starts the fix immediately, but a serious fix still passes through review and, when the rules say so, a human, before it ships. Fast to start, careful to finish.</p>
+<p>Second, it turns the whole app into a feedback source that improves the harness. Every real bug is a lesson about a gap in the rules or the tests. Fold that lesson back in, add the rule, add the test, and that entire class of bug is walled off for good. The app teaches the pipeline how to stop breaking, and it gets quieter over time on its own.</p>
+<h2>What to build, concretely</h2>
+<ul><li>Error monitoring in the live app that captures failures with full context.</li><li>An investigation agent that turns a raw error into a written diagnosis with a suspected cause and blast radius.</li><li>An automatic ticket creation step that files a complete, well-structured bug ticket into the board.</li><li>A routing rule that escalates high-severity, high-reach bugs to a human immediately and lets minor ones flow through the normal pipeline.</li><li>A confirmation step that closes the ticket only once monitoring shows the error has actually stopped.</li></ul>
+<p>The pieces exist today. The work is connecting them into a loop that runs without anyone holding it up.</p>
+<p>*Sources for the mechanics behind this file are listed in 06-sources.md (error-monitoring-to-ticket integrations and autonomous bug-reporting agents).*</p></section><section id="wrap-sec5" data-anchor="sec5"><h1 id="sec5">🛡️ Guardrails, How We Stop Non-Devs Breaking Prod</h1>
+<blockquote><p>This is the heart of the whole project. The planning board&#x27;s step 1 asks *&quot;what can go wrong?&quot;*, this file answers it, and gives the mechanical defense for each. <strong>The rule: safety must be mechanical, never &quot;please be careful.&quot;</strong></p></blockquote>
+<h2>The golden rule</h2>
+<blockquote><h3>A prompt rule is a _request_. A hook is a _guarantee_.</h3></blockquote>
+<p>Anthropic states this directly: an instruction like *&quot;never edit <code>.env</code>&quot;* in <code>CLAUDE.md</code> &quot;is a request, not a guarantee. A <code>PreToolUse</code> hook that blocks the edit is enforcement.&quot; The model <strong>will</strong> ignore prompt rules under context pressure, in long sessions, or via prompt injection.</p>
+<p><strong>Therefore: every &quot;must never happen&quot; belongs in a hook or a CI gate.</strong></p>
+<h2>The layered defense (defense in depth)</h2>
+<pre><code>PM types a request
+       │
+       ▼
+┌──────────────────────────┐
+│ LAYER 1, Permissions    │  Agent can only touch allowed paths/tools
+└──────────────────────────┘
+       │
+       ▼
+┌──────────────────────────┐
+│ LAYER 2, PreToolUse hook│  Block dangerous actions BEFORE they run
+└──────────────────────────┘   (rm -rf, edit .env, push to main, DROP TABLE)
+       │
+       ▼
+┌──────────────────────────┐
+│ LAYER 3, Worktree/branch│  Agent works in an ISOLATED copy, never on main
+└──────────────────────────┘
+       │
+       ▼
+┌──────────────────────────┐
+│ LAYER 4, PostToolUse    │  Auto-run tests + typecheck + lint after every edit
+└──────────────────────────┘
+       │
+       ▼
+┌──────────────────────────┐
+│ LAYER 5, Reviewer agent │  Fresh-context subagent reviews the diff for bugs
+└──────────────────────────┘
+       │
+       ▼
+┌──────────────────────────┐
+│ LAYER 6, CI + branch    │  GitHub required checks + required PR review
+│           protection     │  PM&#x27;s code CANNOT reach prod without green CI + dev approval
+└──────────────────────────┘</code></pre>
+<p><strong>Even if a PM does something wild, they hit a wall at every layer.</strong> The last layer (branch protection + required review) means the worst case is &quot;a PR that doesn&#x27;t merge&quot;, not &quot;prod is down.&quot;</p>
+<h2>Layer-by-layer: what to build</h2>
+<h3>Layer 1, Permissions (allow-list)</h3>
+<p>Restrict which tools and paths the agent can touch. A PM&#x27;s agent shouldn&#x27;t have raw shell + prod DB creds. Configure in <code>settings.json</code>.</p>
+<h3>Layer 2, <code>PreToolUse</code> hooks (the hard blockers)</h3>
+<p>The non-negotiables. A hook reads the pending command and returns <strong>deny</strong> (exit code 2). Anthropic ships a working <code>rm -rf</code> blocker example. Build blockers for:</p>
+<ul><li>❌ Editing <code>.env</code> / secrets files</li><li>❌ <code>rm -rf</code>, <code>sudo</code>, destructive shell</li><li>❌ <code>git push</code> to <code>main</code> / <code>staging</code> / prod branches</li><li>❌ Destructive SQL (<code>DROP</code>, <code>TRUNCATE</code>, <code>DELETE</code> without <code>WHERE</code>)</li><li>❌ Touching infra/deploy config</li></ul>
+<blockquote><p>Reference: <a href="https://code.claude.com/docs/en/hooks" target="_blank" rel="noopener">Anthropic Hooks docs</a> · <a href="https://github.com/disler/claude-code-hooks-mastery" target="_blank" rel="noopener">claude-code-hooks-mastery</a> · <a href="https://github.com/rulebricks/claude-code-guardrails" target="_blank" rel="noopener">rulebricks/claude-code-guardrails</a> for a centralized allow/deny/ask policy API.</p></blockquote>
+<h3>Layer 3, Worktree / branch isolation</h3>
+<p>The PM&#x27;s agent runs in a <strong>git worktree</strong> (<code>claude --worktree</code>) or at least a dedicated feature branch, never directly on <code>main</code>. Its changes are physically isolated until a PR. This is sandboxing.</p>
+<h3>Layer 4, <code>PostToolUse</code> hooks (auto-verify)</h3>
+<p>After <strong>every</strong> edit, automatically run typecheck + tests + lint. If red, the agent sees the failure and fixes it before moving on. <strong>This is the ratchet that keeps quality from decaying</strong> across a long session (the Ralph loop&#x27;s core insight).</p>
+<h3>Layer 5, Fresh-context reviewer subagent</h3>
+<p>The agent that wrote the code is &quot;in the dumb zone&quot; and misses its own bugs (Matt Pocock). A <strong>separate reviewer subagent</strong> with clean context reviews the diff before the PR. Copy a <code>code-reviewer</code> subagent from the toolkit.</p>
+<h3>Layer 6, CI gates + branch protection (the final wall)</h3>
+<p>GitHub/GitLab branch protection: <code>main</code> requires (a) green required status checks and (b) a human dev&#x27;s approving review. <strong>This is the ultimate backstop</strong>, no matter what the agent or PM does, code cannot reach prod without passing CI *and* a dev clicking approve. We likely already have this; make sure it&#x27;s enforced.</p>
+<h2>&quot;The ratchet: every mistake becomes a rule&quot;</h2>
+<p>This phrase from the planning board is a real, documented methodology. <strong>Don&#x27;t configure everything up front, grow the harness from real mistakes.</strong> Anthropic&#x27;s trigger table:</p>
+<table><thead><tr><th>When this happens…</th><th>Do this</th></tr></thead><tbody><tr><td>Agent gets a convention wrong <strong>twice</strong></td><td>Add one line to <code>CLAUDE.md</code></td></tr><tr><td>You keep typing the <strong>same prompt</strong></td><td>Save it as a Skill</td></tr><tr><td>You paste the <strong>same playbook a 3rd time</strong></td><td>Capture it as a Skill</td></tr><tr><td>Something must happen <strong>every time, no asking</strong></td><td>Write a Hook</td></tr></tbody></table>
+<blockquote><p>*&quot;A repeated mistake or recurring review comment is a <code>CLAUDE.md</code> edit, not a one-off correction in chat.&quot;*, Anthropic</p></blockquote>
+<p><strong>Practical effect:</strong> the harness gets safer and smarter automatically. Each bug the PMs would have created becomes a permanent rule that prevents that whole *class* of bug forever. The system compounds.</p>
+<blockquote><p>Source: <a href="https://code.claude.com/docs/en/features-overview" target="_blank" rel="noopener">Anthropic, Build your setup over time</a></p></blockquote>
+<h2>What &quot;safe for a non-technical person&quot; actually means</h2>
+<table><thead><tr><th>Fear</th><th>Mechanical defense</th></tr></thead><tbody><tr><td>&quot;They&#x27;ll push broken code to prod&quot;</td><td>Branch protection + required CI + required dev review (Layer 6)</td></tr><tr><td>&quot;They&#x27;ll delete something important&quot;</td><td><code>PreToolUse</code> deny on destructive commands (Layer 2)</td></tr><tr><td>&quot;They&#x27;ll leak a secret&quot;</td><td>Block <code>.env</code> edits + secret-scanning hook (Layers 2 &amp; 4)</td></tr><tr><td>&quot;They&#x27;ll wreck the database&quot;</td><td>Read-only DB access + block destructive SQL (Layers 1 &amp; 2)</td></tr><tr><td>&quot;The code will be buggy&quot;</td><td>Auto-tests + fresh-eyes reviewer agent (Layers 4 &amp; 5)</td></tr><tr><td>&quot;They&#x27;ll drift from our conventions&quot;</td><td><code>CLAUDE.md</code> + the ratchet (grows over time)</td></tr></tbody></table>
+<p><strong>The PM never has to be careful. The system is careful for them.</strong> That&#x27;s the whole pitch.</p>
+<p>*Next: <code>04-context-sharing.md</code>, Obsidian vs alternatives, with real costs.*</p></section><section id="wrap-sec6" data-anchor="sec6"><h1 id="sec6">📦 Real Examples &amp; Repos to Copy From</h1>
 <blockquote><p>We do <strong>not</strong> build the harness from scratch. Everything below is a real, public, verified repo. Copy the patterns, delete what we don&#x27;t need. Every link was fetched and confirmed live during research.</p></blockquote>
-<hr>
 <h2>⭐ The catalogs (start here)</h2>
 <h3><a href="https://github.com/hesreallyhim/awesome-claude-code" target="_blank" rel="noopener">hesreallyhim/awesome-claude-code</a></h3>
 <p><strong>~50,100 ⭐ · 4,400 forks · actively maintained</strong></p>
 <p>The master directory of Claude Code harness resources. Organized into categories that map straight onto our harness taxonomy:</p>
 <ul><li>Multi-Agent Orchestration</li><li>Memory &amp; Context Persistence</li><li>Usage &amp; Cost Monitoring</li><li>Observability</li><li>Security</li><li>Skills</li><li>CLAUDE.md Files</li></ul>
 <p><strong>Use it as:</strong> the index. When we need a hook / skill / MCP config, look here first.</p>
-<hr>
 <h3><a href="https://github.com/rohitg00/awesome-claude-code-toolkit" target="_blank" rel="noopener">rohitg00/awesome-claude-code-toolkit</a></h3>
 <p><strong>A copy-paste starter kit</strong> (file counts verified via GitHub API, 2026-07-15):</p>
-<ul><li><strong>~135 subagents</strong> across 10 categories</li><li><strong>~35 curated skills</strong></li><li><strong>42 slash commands</strong></li><li><strong>20 hook scripts</strong> ← copy our guardrails from here</li><li><strong>15 rules</strong></li><li><strong>7 CLAUDE.md templates</strong> ← copy our starting <code>CLAUDE.md</code> from here</li><li><strong>~14–16 MCP configs</strong> (Jira, Figma, DB, etc.)</li></ul>
+<ul><li><strong>~135 subagents</strong> across 10 categories</li><li><strong>~35 curated skills</strong></li><li><strong>42 slash commands</strong></li><li><strong>20 hook scripts</strong> ← copy our guardrails from here</li><li><strong>15 rules</strong></li><li><strong>7 CLAUDE.md templates</strong> ← copy our starting <code>CLAUDE.md</code> from here</li><li><strong>~14-16 MCP configs</strong> (Jira, Figma, DB, etc.)</li></ul>
 <p><strong>Use it as:</strong> our starting kit. Fork it, strip it down to what Our Company needs.</p>
-<hr>
 <h2>🧑‍💻 The PM pipeline skills (the most directly useful for us)</h2>
 <h3><a href="https://github.com/mattpocock/skills" target="_blank" rel="noopener">mattpocock/skills</a></h3>
 <blockquote><p>*&quot;Skills for Real Engineers. Straight from my <code>.claude</code> directory.&quot;*</p></blockquote>
 <p>This is the <strong>exact PM-facing pipeline</strong> from a teammate&#x27;s research. These are the skills a PM invokes:</p>
 <table><thead><tr><th>Skill</th><th>What it does</th></tr></thead><tbody><tr><td><code>/grill-me</code></td><td>Interviews the PM about the feature, pushing back on every ambiguity until scope is crystal clear</td></tr><tr><td><code>/write-a-prd</code></td><td>Turns the aligned idea into a structured PRD (a &quot;destination document&quot;)</td></tr><tr><td><code>/to-tickets</code></td><td>Breaks the PRD into <strong>vertical-slice</strong> tickets, each declaring its blocking dependencies</td></tr><tr><td><code>/red-green-refactor</code></td><td>Forces test-first: write failing test → confirm red → write code → green</td></tr></tbody></table>
-<p><strong>Vertical slice = each ticket crosses ALL layers</strong> (schema → service → API → frontend), thin but complete. This is the opposite of &quot;do all the DB work, then all the API work&quot; — and it&#x27;s why the PM gets working, testable output at every step.</p>
+<p><strong>Vertical slice = each ticket crosses ALL layers</strong> (schema → service → API → frontend), thin but complete. This is the opposite of &quot;do all the DB work, then all the API work&quot;, and it&#x27;s why the PM gets working, testable output at every step.</p>
 <p><strong>Use it as:</strong> the literal template for our PM skills. Adapt the prompts to Our Company&#x27;s stack.</p>
-<blockquote><p>Source: <a href="https://leomax.fyi/blog/matt-pocock-workflow-for-ai-coding/" target="_blank" rel="noopener">Matt Pocock — Workflow for AI Coding (AI Engineer 2026)</a></p></blockquote>
-<hr>
+<blockquote><p>Source: <a href="https://leomax.fyi/blog/matt-pocock-workflow-for-ai-coding/" target="_blank" rel="noopener">Matt Pocock, Workflow for AI Coding (AI Engineer 2026)</a></p></blockquote>
 <h2>🔁 The autonomous loop (ticket → PR, hands-off)</h2>
 <h3><a href="https://github.com/snarktank/ralph" target="_blank" rel="noopener">snarktank/ralph</a> · <a href="https://ralphloop.sh" target="_blank" rel="noopener">ralphloop.sh</a></h3>
 <p>An agent loop that runs a coding tool <strong>repeatedly until every PRD item is done.</strong> Each iteration spawns a <strong>fresh instance with clean context</strong> (memory persists only via git history + <code>progress.txt</code> + <code>prd.json</code>).</p>
@@ -186,225 +350,99 @@ hr{border:none;border-top:1px solid var(--border);margin:30px 0}
 5. Mark story passes:true
 6. Append learnings to progress.txt
 7. Repeat until all pass (or hit max-iterations)</code></pre>
-<p><strong>The critical safety insight:</strong> Ralph&#x27;s guardrail *is* the green CI. Broken code compounds across iterations, so <strong>tests + typecheck are the ratchet</strong> that keeps it safe. It only works if tickets are <strong>right-sized</strong> (one context window each) — which is exactly why <code>/to-tickets</code> matters.</p>
+<p><strong>The critical safety insight:</strong> Ralph&#x27;s guardrail *is* the green CI. Broken code compounds across iterations, so <strong>tests + typecheck are the ratchet</strong> that keeps it safe. It only works if tickets are <strong>right-sized</strong> (one context window each), which is exactly why <code>/to-tickets</code> matters.</p>
 <ul><li>✅ Right-sized: &quot;add a DB column + migration&quot;, &quot;add a UI component&quot;</li><li>❌ Too big: &quot;build the dashboard&quot;, &quot;add authentication&quot; → must be decomposed</li></ul>
 <p><strong>Use it as:</strong> the pattern for hands-off overnight/AFK feature builds, once tickets are well-scoped.</p>
-<hr>
 <h2>🛡️ Guardrail infrastructure (real, copyable)</h2>
 <h3><a href="https://github.com/rulebricks/claude-code-guardrails" target="_blank" rel="noopener">rulebricks/claude-code-guardrails</a></h3>
 <p>Intercepts <strong>every</strong> tool call via a <code>PreToolUse</code> hook and routes it to a policy API that returns <strong>allow / deny / ask</strong>:</p>
 <pre><code>Claude Code → PreToolUse hook → Policy API → allow / deny / ask</code></pre>
 <p>Supports <strong>conditional logic</strong>, e.g. *&quot;allow <code>rm -rf</code> on <code>node_modules</code>, deny it everywhere else.&quot;*</p>
-<p><strong>Use it as:</strong> the model for a <strong>centralized, dev-owned policy</strong> governing what all PM agents may do. (Or start simpler with plain hook scripts — see <code>03</code>.)</p>
-<hr>
+<p><strong>Use it as:</strong> the model for a <strong>centralized, dev-owned policy</strong> governing what all PM agents may do. (Or start simpler with plain hook scripts, see <code>03</code>.)</p>
 <h3><a href="https://github.com/disler/claude-code-hooks-mastery" target="_blank" rel="noopener">disler/claude-code-hooks-mastery</a></h3>
 <p>Reference implementation of the full hook lifecycle with copyable examples (exit-code-2 blocking, the <code>rm</code> blocker, etc.).</p>
 <p><strong>Use it as:</strong> the how-to for writing our own hook scripts.</p>
-<hr>
-<h2>🏭 Full SDLC orchestration plugins (advanced — evaluate later)</h2>
+<h2>🏭 Full SDLC orchestration plugins (advanced, evaluate later)</h2>
 <blockquote><p>⚠️ These are powerful but sourced from secondary lists and have <strong>drifted in version</strong> since research. Treat counts as illustrative; evaluate before adopting. Good for *inspiration* on how a full pipeline is structured.</p></blockquote>
 <h3><a href="https://github.com/avelikiy/great_cto" target="_blank" rel="noopener">avelikiy/great_cto</a></h3>
 <p>*&quot;The orchestration layer above the coding agent you already use.&quot;* A full SDLC pipeline: <code>spec → scaffold → backend → frontend → integrate → test → deploy</code> with named agents (tech-lead, senior-dev, qa-engineer, security-officer, devops…), a multi-angle code review, and a <strong>two-gate human-approval flow</strong>.</p>
 <h3><a href="https://github.com/rohitg00/pro-workflow" target="_blank" rel="noopener">rohitg00/pro-workflow</a></h3>
 <p>Bundles guardrail infra: <strong>parallel git worktrees</strong> + many hook types (quality gates, commit validation, secret scanning) in a <code>Research → Plan → Implement → Review</code> flow.</p>
-<hr>
 <h2>What we actually copy (recommended shortlist)</h2>
 <table><thead><tr><th>Need</th><th>Copy from</th></tr></thead><tbody><tr><td>Starting <code>CLAUDE.md</code> templates</td><td>awesome-claude-code-toolkit <code>/templates</code></td></tr><tr><td>PM pipeline skills</td><td><strong>mattpocock/skills</strong> (<code>grill-me</code>, <code>write-a-prd</code>, <code>to-tickets</code>)</td></tr><tr><td>Guardrail hooks</td><td>awesome-claude-code-toolkit <code>/hooks</code> + claude-code-hooks-mastery</td></tr><tr><td>Centralized policy (later)</td><td>rulebricks/claude-code-guardrails</td></tr><tr><td>Hands-off feature loop (later)</td><td>snarktank/ralph</td></tr><tr><td>Full-pipeline inspiration</td><td>great_cto, pro-workflow</td></tr></tbody></table>
-<hr>
-<p>*Next: <code>03-guardrails-anti-bug.md</code> — the specific mechanisms that stop non-devs breaking prod.*</p></section><section id="wrap-sec4" data-anchor="sec4"><h1 id="sec4">🛡️ Guardrails — How We Stop Non-Devs Breaking Prod</h1>
-<blockquote><p>This is the heart of the whole project. The planning board&#x27;s step 1 asks *&quot;what can go wrong?&quot;* — this file answers it, and gives the mechanical defense for each. <strong>The rule: safety must be mechanical, never &quot;please be careful.&quot;</strong></p></blockquote>
-<hr>
-<h2>The golden rule (repeat it in the meeting)</h2>
-<blockquote><h3>A prompt rule is a _request_. A hook is a _guarantee_.</h3></blockquote>
-<p>Anthropic states this directly: an instruction like *&quot;never edit <code>.env</code>&quot;* in <code>CLAUDE.md</code> &quot;is a request, not a guarantee. A <code>PreToolUse</code> hook that blocks the edit is enforcement.&quot; The model <strong>will</strong> ignore prompt rules under context pressure, in long sessions, or via prompt injection.</p>
-<p><strong>Therefore: every &quot;must never happen&quot; belongs in a hook or a CI gate.</strong></p>
-<hr>
-<h2>The layered defense (defense in depth)</h2>
-<pre><code>PM types a request
-       │
-       ▼
-┌──────────────────────────┐
-│ LAYER 1 — Permissions    │  Agent can only touch allowed paths/tools
-└──────────────────────────┘
-       │
-       ▼
-┌──────────────────────────┐
-│ LAYER 2 — PreToolUse hook│  Block dangerous actions BEFORE they run
-└──────────────────────────┘   (rm -rf, edit .env, push to main, DROP TABLE)
-       │
-       ▼
-┌──────────────────────────┐
-│ LAYER 3 — Worktree/branch│  Agent works in an ISOLATED copy — never on main
-└──────────────────────────┘
-       │
-       ▼
-┌──────────────────────────┐
-│ LAYER 4 — PostToolUse    │  Auto-run tests + typecheck + lint after every edit
-└──────────────────────────┘
-       │
-       ▼
-┌──────────────────────────┐
-│ LAYER 5 — Reviewer agent │  Fresh-context subagent reviews the diff for bugs
-└──────────────────────────┘
-       │
-       ▼
-┌──────────────────────────┐
-│ LAYER 6 — CI + branch    │  GitHub required checks + required PR review
-│           protection     │  PM&#x27;s code CANNOT reach prod without green CI + dev approval
-└──────────────────────────┘</code></pre>
-<p><strong>Even if a PM does something wild, they hit a wall at every layer.</strong> The last layer (branch protection + required review) means the worst case is &quot;a PR that doesn&#x27;t merge&quot; — not &quot;prod is down.&quot;</p>
-<hr>
-<h2>Layer-by-layer: what to build</h2>
-<h3>Layer 1 — Permissions (allow-list)</h3>
-<p>Restrict which tools and paths the agent can touch. A PM&#x27;s agent shouldn&#x27;t have raw shell + prod DB creds. Configure in <code>settings.json</code>.</p>
-<h3>Layer 2 — <code>PreToolUse</code> hooks (the hard blockers)</h3>
-<p>The non-negotiables. A hook reads the pending command and returns <strong>deny</strong> (exit code 2). Anthropic ships a working <code>rm -rf</code> blocker example. Build blockers for:</p>
-<ul><li>❌ Editing <code>.env</code> / secrets files</li><li>❌ <code>rm -rf</code>, <code>sudo</code>, destructive shell</li><li>❌ <code>git push</code> to <code>main</code> / <code>staging</code> / prod branches</li><li>❌ Destructive SQL (<code>DROP</code>, <code>TRUNCATE</code>, <code>DELETE</code> without <code>WHERE</code>)</li><li>❌ Touching infra/deploy config</li></ul>
-<blockquote><p>Reference: <a href="https://code.claude.com/docs/en/hooks" target="_blank" rel="noopener">Anthropic Hooks docs</a> · <a href="https://github.com/disler/claude-code-hooks-mastery" target="_blank" rel="noopener">claude-code-hooks-mastery</a> · <a href="https://github.com/rulebricks/claude-code-guardrails" target="_blank" rel="noopener">rulebricks/claude-code-guardrails</a> for a centralized allow/deny/ask policy API.</p></blockquote>
-<h3>Layer 3 — Worktree / branch isolation</h3>
-<p>The PM&#x27;s agent runs in a <strong>git worktree</strong> (<code>claude --worktree</code>) or at least a dedicated feature branch — never directly on <code>main</code>. Its changes are physically isolated until a PR. This is sandboxing.</p>
-<h3>Layer 4 — <code>PostToolUse</code> hooks (auto-verify)</h3>
-<p>After <strong>every</strong> edit, automatically run typecheck + tests + lint. If red, the agent sees the failure and fixes it before moving on. <strong>This is the ratchet that keeps quality from decaying</strong> across a long session (the Ralph loop&#x27;s core insight).</p>
-<h3>Layer 5 — Fresh-context reviewer subagent</h3>
-<p>The agent that wrote the code is &quot;in the dumb zone&quot; and misses its own bugs (Matt Pocock). A <strong>separate reviewer subagent</strong> with clean context reviews the diff before the PR. Copy a <code>code-reviewer</code> subagent from the toolkit.</p>
-<h3>Layer 6 — CI gates + branch protection (the final wall)</h3>
-<p>GitHub/GitLab branch protection: <code>main</code> requires (a) green required status checks and (b) a human dev&#x27;s approving review. <strong>This is the ultimate backstop</strong> — no matter what the agent or PM does, code cannot reach prod without passing CI *and* a dev clicking approve. We likely already have this; make sure it&#x27;s enforced.</p>
-<hr>
-<h2>&quot;The ratchet: every mistake becomes a rule&quot;</h2>
-<p>This phrase from the planning board is a real, documented methodology. <strong>Don&#x27;t configure everything up front — grow the harness from real mistakes.</strong> Anthropic&#x27;s trigger table:</p>
-<table><thead><tr><th>When this happens…</th><th>Do this</th></tr></thead><tbody><tr><td>Agent gets a convention wrong <strong>twice</strong></td><td>Add one line to <code>CLAUDE.md</code></td></tr><tr><td>You keep typing the <strong>same prompt</strong></td><td>Save it as a Skill</td></tr><tr><td>You paste the <strong>same playbook a 3rd time</strong></td><td>Capture it as a Skill</td></tr><tr><td>Something must happen <strong>every time, no asking</strong></td><td>Write a Hook</td></tr></tbody></table>
-<blockquote><p>*&quot;A repeated mistake or recurring review comment is a <code>CLAUDE.md</code> edit, not a one-off correction in chat.&quot;* — Anthropic</p></blockquote>
-<p><strong>Practical effect:</strong> the harness gets safer and smarter automatically. Each bug the PMs would have created becomes a permanent rule that prevents that whole *class* of bug forever. The system compounds.</p>
-<blockquote><p>Source: <a href="https://code.claude.com/docs/en/features-overview" target="_blank" rel="noopener">Anthropic — Build your setup over time</a></p></blockquote>
-<hr>
-<h2>What &quot;safe for a non-technical person&quot; actually means</h2>
-<table><thead><tr><th>Fear</th><th>Mechanical defense</th></tr></thead><tbody><tr><td>&quot;They&#x27;ll push broken code to prod&quot;</td><td>Branch protection + required CI + required dev review (Layer 6)</td></tr><tr><td>&quot;They&#x27;ll delete something important&quot;</td><td><code>PreToolUse</code> deny on destructive commands (Layer 2)</td></tr><tr><td>&quot;They&#x27;ll leak a secret&quot;</td><td>Block <code>.env</code> edits + secret-scanning hook (Layers 2 &amp; 4)</td></tr><tr><td>&quot;They&#x27;ll wreck the database&quot;</td><td>Read-only DB access + block destructive SQL (Layers 1 &amp; 2)</td></tr><tr><td>&quot;The code will be buggy&quot;</td><td>Auto-tests + fresh-eyes reviewer agent (Layers 4 &amp; 5)</td></tr><tr><td>&quot;They&#x27;ll drift from our conventions&quot;</td><td><code>CLAUDE.md</code> + the ratchet (grows over time)</td></tr></tbody></table>
-<p><strong>The PM never has to be careful. The system is careful for them.</strong> That&#x27;s the whole pitch.</p>
-<hr>
-<p>*Next: <code>04-context-sharing.md</code> — Obsidian vs alternatives, with real costs.*</p></section><section id="wrap-sec5" data-anchor="sec5"><h1 id="sec5">🗂️ Context Sharing — Obsidian vs. Alternatives</h1>
-<blockquote><p>You asked specifically about Obsidian and whether it&#x27;s free. Here&#x27;s the verified answer — plus the more important point: <strong>for the harness itself, the right home is the git repo, not a separate notes app.</strong></p></blockquote>
-<hr>
+<p>*Next: <code>03-guardrails-anti-bug.md</code>, the specific mechanisms that stop non-devs breaking prod.*</p></section><section id="wrap-sec7" data-anchor="sec7"><h1 id="sec7">🗂️ Context Sharing, Obsidian vs. Alternatives</h1>
+<blockquote><p>You asked specifically about Obsidian and whether it&#x27;s free. Here&#x27;s the verified answer, plus the more important point: <strong>for the harness itself, the right home is the git repo, not a separate notes app.</strong></p></blockquote>
 <h2>The key distinction (this resolves the whole question)</h2>
 <p>There are <strong>two different kinds of <code>.md</code> files</strong>, and they belong in different places:</p>
 <table><thead><tr><th>Kind</th><th>Example</th><th>Where it lives</th><th>Why</th></tr></thead><tbody><tr><td><strong>Harness files</strong> (agent-readable)</td><td><code>CLAUDE.md</code>, skills, hooks, MCP configs</td><td><strong>The git repo</strong></td><td>The agent reads them from disk automatically; they&#x27;re versioned, PR-reviewed, and shared for free</td></tr><tr><td><strong>Human knowledge</strong> (not agent-readable)</td><td>Research notes, meeting minutes, brainstorms, this very folder</td><td>Obsidian / Notion / wiki</td><td>Human-facing, doesn&#x27;t need to be in the codebase</td></tr></tbody></table>
-<p><strong>Don&#x27;t put harness files in Obsidian.</strong> Claude Code reads <code>CLAUDE.md</code> and skills <strong>from the repo on disk</strong>, hierarchically, and they survive compaction. Putting them in a separate notes app breaks that — the agent can&#x27;t see them. For the harness, <strong>markdown-in-git is the default winner</strong>: versioned, reviewed via PR, no extra tool, no cost.</p>
+<p><strong>Don&#x27;t put harness files in Obsidian.</strong> Claude Code reads <code>CLAUDE.md</code> and skills <strong>from the repo on disk</strong>, hierarchically, and they survive compaction. Putting them in a separate notes app breaks that, the agent can&#x27;t see them. For the harness, <strong>markdown-in-git is the default winner</strong>: versioned, reviewed via PR, no extra tool, no cost.</p>
 <blockquote><p>This follows directly from the verified Anthropic docs on <code>CLAUDE.md</code> discovery and skills loading (see <code>01</code>).</p></blockquote>
-<hr>
-<h2>Obsidian pricing — the verified facts (2026)</h2>
+<h2>Obsidian pricing, the verified facts (2026)</h2>
 <table><thead><tr><th>Item</th><th>Cost</th><th>Notes</th></tr></thead><tbody><tr><td><strong>Core app</strong></td><td><strong>Free</strong></td><td>No sign-up, no feature limits. Linking, graph, canvas, 4,300+ plugins all free.</td></tr><tr><td><strong>Commercial use</strong></td><td><strong>Free (as of Feb 2026)</strong></td><td>The old &quot;$50/user/yr if company revenue &gt; $1M&quot; requirement was <strong>removed</strong>. Companies can now use it free.</td></tr><tr><td><strong>Sync</strong> (multi-device, shared vaults, E2E encryption, version history)</td><td><strong>$4/user/mo</strong> annual · $5/user/mo monthly</td><td>This is what a *team* needs to share an Obsidian vault.</td></tr><tr><td><strong>Publish</strong> (turn notes into a website)</td><td><strong>$8/site/mo</strong> annual · $10/site/mo monthly</td><td>Only if you want a public/internal published site.</td></tr><tr><td><strong>Catalyst</strong></td><td>$25 one-time</td><td>Optional, beta builds + badges.</td></tr></tbody></table>
-<p><strong>Bottom line on Obsidian:</strong> the app is free, even commercially. But <strong>team collaboration on a shared vault requires Obsidian Sync (~$4–5/user/mo)</strong> — otherwise everyone has their own local vault with no sharing.</p>
+<p><strong>Bottom line on Obsidian:</strong> the app is free, even commercially. But <strong>team collaboration on a shared vault requires Obsidian Sync (~$4-5/user/mo)</strong>, otherwise everyone has their own local vault with no sharing.</p>
 <blockquote><p>Sources: <a href="https://obsidian.md/pricing" target="_blank" rel="noopener">Obsidian Pricing (official)</a> · <a href="https://aiproductivity.ai/blog/obsidian-pricing/" target="_blank" rel="noopener">Obsidian Pricing 2026 breakdown</a> · <a href="https://medium.com/@michaelswengel/obsidian-is-now-completely-free-to-use-even-for-businesses-62db839d2695" target="_blank" rel="noopener">Obsidian now free for business (Medium)</a></p></blockquote>
-<hr>
 <h2>The alternatives compared</h2>
-<table><thead><tr><th>Option</th><th>Cost</th><th>Agent can read it?</th><th>Team sync</th><th>Best for</th></tr></thead><tbody><tr><td><strong>Markdown in the git repo</strong> ⭐</td><td><strong>Free</strong></td><td>✅ Yes (native)</td><td>✅ via git/PRs</td><td><strong>The harness itself</strong> — CLAUDE.md, skills, hooks</td></tr><tr><td><strong>Obsidian</strong> (free app)</td><td>Free app; <strong>Sync $4–5/user/mo</strong> for shared vault</td><td>❌ No (external)</td><td>Only with paid Sync</td><td>Human notes, personal knowledge graph</td></tr><tr><td><strong>Notion</strong></td><td>Free tier limited; team plans ~$10+/user/mo</td><td>❌ No (external; MCP exists but heavier)</td><td>✅ Built-in</td><td>Rich human docs, cross-functional wiki, non-tech friendly</td></tr><tr><td><strong>GitHub/GitLab wiki</strong></td><td>Free (with repo)</td><td>Partially</td><td>✅ via git</td><td>Lightweight human docs next to code</td></tr><tr><td><strong>Google Docs / existing tools</strong></td><td>Already paid</td><td>❌ No</td><td>✅</td><td>Whatever you already use for meetings</td></tr></tbody></table>
-<hr>
+<table><thead><tr><th>Option</th><th>Cost</th><th>Agent can read it?</th><th>Team sync</th><th>Best for</th></tr></thead><tbody><tr><td><strong>Markdown in the git repo</strong> ⭐</td><td><strong>Free</strong></td><td>✅ Yes (native)</td><td>✅ via git/PRs</td><td><strong>The harness itself</strong>, CLAUDE.md, skills, hooks</td></tr><tr><td><strong>Obsidian</strong> (free app)</td><td>Free app; <strong>Sync $4-5/user/mo</strong> for shared vault</td><td>❌ No (external)</td><td>Only with paid Sync</td><td>Human notes, personal knowledge graph</td></tr><tr><td><strong>Notion</strong></td><td>Free tier limited; team plans ~$10+/user/mo</td><td>❌ No (external; MCP exists but heavier)</td><td>✅ Built-in</td><td>Rich human docs, cross-functional wiki, non-tech friendly</td></tr><tr><td><strong>GitHub/GitLab wiki</strong></td><td>Free (with repo)</td><td>Partially</td><td>✅ via git</td><td>Lightweight human docs next to code</td></tr><tr><td><strong>Google Docs / existing tools</strong></td><td>Already paid</td><td>❌ No</td><td>✅</td><td>Whatever you already use for meetings</td></tr></tbody></table>
 <h2>Recommendation for Our Company</h2>
 <p><strong>Two-tier setup:</strong></p>
 <ol><li><strong>Harness layer → git repo. Always. Free.</strong></li></ol>
-<p>   <code>CLAUDE.md</code> files, skills, hooks, and MCP configs live *in* the frontend app / the backend repo / the shared schema lib (or a dedicated <code>company-harness</code> plugin repo). Versioned, PR-reviewed, agent-readable, zero cost. <strong>This is non-negotiable — it&#x27;s how the agent actually reads them.</strong></p>
-<ol><li><strong>Human knowledge layer → whatever&#x27;s lowest-friction.</strong></li><li>If the team already lives in <strong>Notion</strong> → keep research/notes there. No new tool.</li><li>If people love the local markdown + graph experience → <strong>Obsidian free tier</strong> individually is fine; only pay for <strong>Sync ($4–5/user/mo)</strong> if you genuinely need a shared team vault.</li><li>Honestly, for *harness documentation*, a <code>/docs</code> folder of markdown in the harness repo is often enough and keeps everything in one place.</li></ol>
+<p>   <code>CLAUDE.md</code> files, skills, hooks, and MCP configs live *in* the frontend app / the backend repo / the shared schema lib (or a dedicated <code>company-harness</code> plugin repo). Versioned, PR-reviewed, agent-readable, zero cost. <strong>This is non-negotiable, it&#x27;s how the agent actually reads them.</strong></p>
+<ol><li><strong>Human knowledge layer → whatever&#x27;s lowest-friction.</strong></li><li>If the team already lives in <strong>Notion</strong> → keep research/notes there. No new tool.</li><li>If people love the local markdown + graph experience → <strong>Obsidian free tier</strong> individually is fine; only pay for <strong>Sync ($4-5/user/mo)</strong> if you genuinely need a shared team vault.</li><li>Honestly, for *harness documentation*, a <code>/docs</code> folder of markdown in the harness repo is often enough and keeps everything in one place.</li></ol>
 <p><strong>Don&#x27;t spend money to solve a problem git already solves for free.</strong> Obsidian/Notion are for *humans reading humans*, not for feeding the agent.</p>
-<hr>
 <h2>A note on this research folder</h2>
-<p>The files you&#x27;re reading now are the <strong>human knowledge</strong> kind. Drop this whole <code>ai-harness-research/</code> folder into Obsidian or Notion as shared meeting reference — that&#x27;s a perfectly good use of those tools. Just don&#x27;t confuse it with where the live harness config lives (that&#x27;s the repo).</p>
-<hr>
-<p>*Next: <code>05-proposed-pipeline.md</code> — the concrete plan for our stack.*</p></section><section id="wrap-sec6" data-anchor="sec6"><h1 id="sec6">🏗️ Proposed Our Company Harness &amp; Pipeline</h1>
-<blockquote><p>A concrete, buildable plan for <strong>our</strong> stack — the frontend app (Next.js frontend), the backend repo (NestJS backend), the shared schema lib (shared Zod/schema lib) — in a <strong>mixed team</strong> where devs own the harness and PMs use it. This is the &quot;here&#x27;s what we actually do&quot; file.</p></blockquote>
-<hr>
+<p>The files you&#x27;re reading now are the <strong>human knowledge</strong> kind. Drop this whole <code>ai-harness-research/</code> folder into Obsidian or Notion as shared meeting reference, that&#x27;s a perfectly good use of those tools. Just don&#x27;t confuse it with where the live harness config lives (that&#x27;s the repo).</p>
+<p>*Next: <code>05-proposed-pipeline.md</code>, the concrete plan for our stack.*</p></section><section id="wrap-sec8" data-anchor="sec8"><h1 id="sec8">The Rollout</h1>
+<p>The vision is big, so the way to reach it is small steps that each stand on their own. This page is the practical plan: what gets built, in what order, and who owns each piece. Nothing here needs to land all at once. Each step makes the next one cheaper.</p>
 <h2>The target picture</h2>
-<pre><code>   PM (CEO / product)                    DEVS (own &amp; maintain)
-   ─────────────────                     ──────────────────────
-   /grill-me                             CLAUDE.md per repo
-   /write-a-prd            ┌────────┐    guardrail hooks
-   /to-tickets     ───────▶│ HARNESS│◀── PM pipeline skills
-   /implement             │(the AI │    MCP: Jira, Figma, DB
-   /review                │ Layer) │    reviewer subagents
-                          └────────┘    CI + branch protection
-        │                     │
-        ▼                     ▼
-   A clean PR ──────▶ dev reviews &amp; merges ──────▶ prod
-   (PM never touches main)</code></pre>
-<hr>
-<h2>Part A — What devs build (the harness)</h2>
-<h3>A1. <code>CLAUDE.md</code> in every repo (scoped)</h3>
-<p>One per repo, each &lt; 200 lines, each with an owner. From our project memory we already know a lot of what goes in these:</p>
-<ul><li><strong>the frontend app <code>CLAUDE.md</code></strong>: use DS components (<code>@/components/ds/common/</code>), DS text classes (never custom font sizes), <code>NEXT_PUBLIC_API_URL</code> conventions, port 3005, &quot;always test on mobile&quot;, AgentChat is sensitive-read-before-touch.</li><li><strong>the backend repo <code>CLAUDE.md</code></strong>: always inject <code>the shared logger service</code> (never NestJS <code>Logger</code>), use the shared schema lib schemas for DTOs (<code>createZodDto</code>), the the secrets manager env pattern, <code>rm -rf dist</code> before build.</li><li><strong>the shared schema lib <code>CLAUDE.md</code></strong>: schema conventions, the local-override build steps.</li><li><strong>Root/shared</strong>: base branch is <code>staging</code> not <code>main</code>, PR hygiene rules (no CLAUDE.md/console.logs/localhost committed), commit/PR description preferences.</li></ul>
-<blockquote><p>🎁 <strong>We already have most of this written</strong> — it&#x27;s in the team&#x27;s accumulated notes. Porting it into <code>CLAUDE.md</code> files is a fast win and instantly stops a whole class of repeated mistakes.</p></blockquote>
-<h3>A2. Guardrail hooks (the hard blockers) — see <code>03</code></h3>
-<ul><li><code>PreToolUse</code> deny: edit <code>.env</code> / the secrets manager secrets, <code>rm -rf</code>, push to <code>main</code>/<code>staging</code>, destructive SQL.</li><li><code>PostToolUse</code>: auto-run typecheck + tests + lint after edits.</li><li>Copy starting scripts from <a href="https://github.com/rohitg00/awesome-claude-code-toolkit" target="_blank" rel="noopener">awesome-claude-code-toolkit <code>/hooks</code></a> and <a href="https://github.com/disler/claude-code-hooks-mastery" target="_blank" rel="noopener">claude-code-hooks-mastery</a>.</li></ul>
-<h3>A3. MCP connections</h3>
-<ul><li><strong>Jira/Kanban</strong> → &quot;implement ticket TICKET-XXX&quot; pulls the ticket directly.</li><li><strong>Figma</strong> → design-fidelity for the frontend app UI work (we already use the Figma MCP — see the session&#x27;s Figma tooling).</li><li><strong>DB (read-only)</strong> → agent understands the schema without prod write access.</li></ul>
-<h3>A4. PM pipeline skills</h3>
-<p>Copy &amp; adapt from <a href="https://github.com/mattpocock/skills" target="_blank" rel="noopener">mattpocock/skills</a>: <code>/grill-me</code> → <code>/write-a-prd</code> → <code>/to-tickets</code> → <code>/red-green-refactor</code>. Adapt prompts to reference the shared schema lib schemas, DS components, and the staging-branch convention.</p>
-<h3>A5. Reviewer subagent + CI backstop</h3>
-<ul><li>A fresh-context <code>code-reviewer</code> subagent runs on every diff.</li><li>Confirm branch protection on <code>staging</code>/<code>main</code>: required green CI + required human review. <strong>This is the final wall.</strong></li></ul>
-<h3>A6. Package it</h3>
-<p>Bundle A1–A5 into a <code>company-harness</code> plugin repo. PMs install with <code>/plugin marketplace add company/harness</code> + <code>/plugin install</code>. One update → whole team updated.</p>
-<hr>
-<h2>Part B — What a PM does (the workflow)</h2>
-<pre><code>STEP 1 · ALIGN      /grill-me
-                    Agent interviews the PM until scope is unambiguous.
-
-STEP 2 · SPEC       /write-a-prd
-                    Agent writes the PRD. PM reviews it in plain English.
-
-STEP 3 · SLICE      /to-tickets
-                    PRD → vertical-slice tickets (each crosses schema→API→UI,
-                    thin but complete), with blocking order. Synced to Jira.
-
-STEP 4 · BUILD      Agent implements ONE ticket at a time in a worktree/branch.
-                    Fresh context per ticket. Hooks auto-run tests after edits.
-
-STEP 5 · VERIFY     Reviewer subagent checks the diff. Tests must be green.
-
-STEP 6 · PR         Agent opens a PR against staging. Dev reviews &amp; merges.
-                    ⛔ PM never touches main. Worst case = a PR that doesn&#x27;t merge.</code></pre>
-<p><strong>Right-sizing rule (from Ralph):</strong> each ticket must fit one context window.</p>
-<ul><li>✅ &quot;Add <code>duration</code> column + migration + admin field&quot;</li><li>❌ &quot;Build the whole notifications system&quot; → decompose first.</li></ul>
-<hr>
-<h2>Part C — Rollout plan (the ratchet, don&#x27;t boil the ocean)</h2>
-<h3>Phase 0 — This week (post-meeting)</h3>
-<ul><li>Assign owners (see table below + board).</li><li>Pick <strong>one pilot repo</strong> — recommend <strong>the frontend app</strong> (most PM-visible, UI-heavy, design-fidelity showcases the Figma MCP).</li><li>Pick <strong>one pilot PM</strong>.</li></ul>
-<h3>Phase 1 — Minimum viable harness (week 1–2)</h3>
-<ul><li>Write the frontend app <code>CLAUDE.md</code> from existing team notes.</li><li>Add the 4–5 critical <code>PreToolUse</code> blocker hooks.</li><li>Confirm branch protection is enforced.</li><li>Wire Jira + Figma MCP.</li></ul>
-<h3>Phase 2 — PM pipeline (week 2–3)</h3>
-<ul><li>Install <code>grill-me</code> / <code>write-a-prd</code> / <code>to-tickets</code>, adapt prompts.</li><li>Pilot PM builds <strong>one small real feature</strong> end-to-end. Devs watch, don&#x27;t touch.</li></ul>
-<h3>Phase 3 — Grow via the ratchet (ongoing)</h3>
-<ul><li>Every mistake the pilot surfaces → a new <code>CLAUDE.md</code> rule or hook.</li><li>Every repeated playbook → a skill.</li><li>Once stable on the frontend app → replicate to the backend repo &amp; the shared schema lib.</li><li>Consider the Ralph loop for hands-off overnight builds once tickets are reliably well-scoped.</li></ul>
-<hr>
-<h2>Part D — Ownership (fill the board &quot;Owner&quot; column)</h2>
-<table><thead><tr><th>Deliverable</th><th>Suggested owner</th><th>Effort</th></tr></thead><tbody><tr><td>the frontend app <code>CLAUDE.md</code></td><td>the frontend app owner (the repo owner)</td><td>S — mostly porting existing notes</td></tr><tr><td>the backend repo <code>CLAUDE.md</code></td><td>Backend owner</td><td>S</td></tr><tr><td>the shared schema lib <code>CLAUDE.md</code></td><td>Whoever owns the shared schema lib</td><td>S</td></tr><tr><td>Guardrail hooks (blockers + test gates)</td><td>1 senior/security-minded dev</td><td>M</td></tr><tr><td>PM pipeline skills (grill→tickets)</td><td>1 dev + pilot PM pairing</td><td>M</td></tr><tr><td>MCP setup (Jira, Figma, DB read-only)</td><td>Infra owner</td><td>M</td></tr><tr><td>Reviewer subagent + verify CI backstop</td><td>Backend/infra dev</td><td>S–M</td></tr><tr><td>Package <code>company-harness</code> plugin</td><td>Dev champion</td><td>S</td></tr><tr><td>Onboard pilot PM + write &quot;PM playbook&quot;</td><td>Dev champion</td><td>M</td></tr></tbody></table>
-<p>*(Effort: S = &lt;½ day, M = 1–2 days)*</p>
-<hr>
-<h2>Part E — Metrics (how we know it worked)</h2>
-<p>Tie back to the board step 1&#x27;s &quot;how do we measure success&quot;:</p>
-<ul><li><strong># of PM-authored PRs merged</strong> without dev rework.</li><li><strong># of bugs introduced by PM work reaching staging/prod</strong> → target: near zero (guardrails hold).</li><li><strong>Dev time spent cleaning up after PMs</strong> → should drop toward zero.</li><li><strong>Time from idea → merged PR</strong> for a PM-driven feature.</li><li><strong># of <code>CLAUDE.md</code> rules / hooks added</strong> (the ratchet compounding = the system getting safer).</li></ul>
-<hr>
-<h2>Open items to confirm before/at the meeting</h2>
-<ol><li>Do we already have branch protection + required CI on <code>staging</code>/<code>main</code>? (If not — that&#x27;s Layer 6, do it first.)</li><li>Which PM pilots first, on which feature?</li><li>Do we want a <strong>separate <code>company-harness</code> repo</strong> or harness files committed into each product repo? (Recommend: per-repo <code>CLAUDE.md</code> + a shared plugin repo for skills/hooks.)</li><li>Figma-to-code fidelity quality on the frontend app — worth a quick spike to validate before promising it.</li></ol>
-<hr>
-<p>*See <code>00-MEETING-BRIEF.md</code> for the one-page summary to open live in the meeting.*</p></section><section id="wrap-sec7" data-anchor="sec7"><h1 id="sec7">📎 Sources, Confidence &amp; Caveats</h1>
-<blockquote><p>Full transparency on what&#x27;s verified vs. what to double-check. Research method: 5 search angles → 26 sources fetched → 128 claims extracted → 25 adversarially verified (3-vote, need 2/3 to kill) → 24 confirmed, 1 refuted.</p></blockquote>
-<hr>
-<h2>Confidence summary</h2>
-<ul><li><strong>HIGH (primary Anthropic docs + verified repos):</strong> the harness anatomy (§1), CLAUDE.md/skills/MCP/hooks behavior, the hooks-are-the-only-real-guardrail principle, the ratchet methodology, the Ralph loop, the awesome-* catalogs, Obsidian pricing. <strong>Trust these fully.</strong></li><li><strong>MEDIUM (secondary lists + vendor self-description):</strong> the full-SDLC plugins (great_cto, pro-workflow) — mechanisms are documented but counts have drifted and aren&#x27;t independently benchmarked. <strong>Use for inspiration, evaluate before adopting.</strong></li></ul>
-<hr>
-<h2>Primary sources (Anthropic — highest trust)</h2>
-<ul><li><a href="https://code.claude.com/docs/en/features-overview" target="_blank" rel="noopener">Features Overview / Extend Claude Code</a></li><li><a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">Memory (CLAUDE.md)</a></li><li><a href="https://code.claude.com/docs/en/hooks" target="_blank" rel="noopener">Hooks</a></li><li><a href="https://code.claude.com/docs/en/mcp" target="_blank" rel="noopener">MCP</a></li><li><a href="https://code.claude.com/docs/en/agents" target="_blank" rel="noopener">Agents / Subagents</a></li><li><a href="https://code.claude.com/docs/en/discover-plugins" target="_blank" rel="noopener">Discover Plugins</a></li><li><a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview" target="_blank" rel="noopener">Agent Skills overview</a></li><li><a href="https://github.com/anthropics/skills" target="_blank" rel="noopener">anthropics/skills</a></li><li><a href="https://claude.com/blog/steering-claude-code-skills-hooks-rules-subagents-and-more" target="_blank" rel="noopener">Steering Claude Code (blog)</a></li><li><a href="https://resources.anthropic.com/hubfs/Claude%20Code%20Advanced%20Patterns_%20Subagents,%20MCP,%20and%20Scaling%20to%20Real%20Codebases.pdf" target="_blank" rel="noopener">Advanced Patterns: Subagents, MCP, Scaling (PDF deck)</a></li></ul>
-<h2>Repos &amp; practitioners</h2>
-<ul><li><a href="https://github.com/hesreallyhim/awesome-claude-code" target="_blank" rel="noopener">hesreallyhim/awesome-claude-code</a> (50k⭐)</li><li><a href="https://github.com/rohitg00/awesome-claude-code-toolkit" target="_blank" rel="noopener">rohitg00/awesome-claude-code-toolkit</a></li><li><a href="https://github.com/mattpocock/skills" target="_blank" rel="noopener">mattpocock/skills</a> — the PM pipeline skills</li><li><a href="https://github.com/snarktank/ralph" target="_blank" rel="noopener">snarktank/ralph</a> + <a href="https://ralphloop.sh" target="_blank" rel="noopener">ralphloop.sh</a></li><li><a href="https://github.com/rulebricks/claude-code-guardrails" target="_blank" rel="noopener">rulebricks/claude-code-guardrails</a></li><li><a href="https://github.com/disler/claude-code-hooks-mastery" target="_blank" rel="noopener">disler/claude-code-hooks-mastery</a></li><li><a href="https://github.com/avelikiy/great_cto" target="_blank" rel="noopener">avelikiy/great_cto</a></li><li><a href="https://github.com/rohitg00/pro-workflow" target="_blank" rel="noopener">rohitg00/pro-workflow</a></li><li><a href="https://leomax.fyi/blog/matt-pocock-workflow-for-ai-coding/" target="_blank" rel="noopener">Matt Pocock — Workflow for AI Coding notes</a></li></ul>
-<h2>Pricing sources</h2>
-<ul><li><a href="https://obsidian.md/pricing" target="_blank" rel="noopener">Obsidian Pricing (official)</a></li><li><a href="https://aiproductivity.ai/blog/obsidian-pricing/" target="_blank" rel="noopener">Obsidian Pricing 2026 breakdown</a></li><li><a href="https://medium.com/@michaelswengel/obsidian-is-now-completely-free-to-use-even-for-businesses-62db839d2695" target="_blank" rel="noopener">Obsidian free for business (Medium)</a></li></ul>
-<hr>
-<h2>⚠️ Caveats — flag these in the meeting</h2>
-<ol><li><strong>Agent Teams is experimental / disabled by default.</strong> Anthropic&#x27;s Mar-2026 deck called it &quot;research preview&quot;; the live docs now say &quot;Experimental and disabled by default.&quot; <strong>Don&#x27;t build the plan on it.</strong> Use subagents + worktrees (both stable) instead.</li></ol>
-<ol><li><strong>great_cto / pro-workflow counts have drifted.</strong> The toolkit list said great_cto had &quot;7 agents&quot;; its own repo now advertises ~67. pro-workflow&#x27;s hook count is higher than listed. Numbers are illustrative — evaluate the current repos before adopting.</li></ol>
-<ol><li><strong>Guardrail reliability isn&#x27;t benchmarked.</strong> External policy-API guardrails (rulebricks) and LLM-powered quality-gate hooks describe the mechanism but nobody&#x27;s published false-positive/false-negative rates at team scale. Start with simple deterministic hooks (exit-code-2 blockers) which are 100% reliable; layer smarter ones later.</li></ol>
-<ol><li><strong>Figma-to-code fidelity is unproven for our stack.</strong> The Figma MCP path exists and is confirmed, but pixel-accuracy on the the frontend app Next.js app + what design-token/Code-Connect setup it needs wasn&#x27;t tested. <strong>Recommend a quick spike before promising design fidelity.</strong></li></ol>
-<ol><li><strong>One refuted claim (excluded):</strong> the &quot;gstack&quot; plugin does <strong>not</strong> model a role-based CEO/EngManager/QA harness (0-3 vote against). Ignore any reference to it.</li></ol>
-<hr>
-<h2>What the research did NOT fully cover (do before/at meeting)</h2>
-<ul><li>Whether we already have branch protection + required CI on <code>staging</code>/<code>main</code> (this is Layer 6, the final wall — confirm internally).</li><li>The specific reliability of the Ralph loop on *our* codebases (it&#x27;s proven generally; pilot it small).</li><li>Exact Notion team pricing for our seat count (varies; check if we already pay for it).</li></ul></section></main>
+<pre><code>   PEOPLE (supply judgment)              THE HARNESS (devs own and maintain)
+   speak an idea                         CLAUDE.md per repo
+   pick a design            ┌─────────┐  guardrail hooks
+   say &quot;good enough&quot;  ─────▶│ HARNESS │◀ pipeline skills
+                            │ the AI  │  connections: tickets, design, data
+                            │  layer  │  reviewer agents
+                            └─────────┘  auto tests and branch protection
+        │                        │
+        ▼                        ▼
+   a clean pull request ──▶ reviewed and merged ──▶ live</code></pre>
+<h2>What the devs build (the harness)</h2>
+<p><strong>Project memory per repo.</strong> A <code>CLAUDE.md</code> in each repository holding the conventions, build commands, and gotchas for that codebase, kept short and owned by whoever owns the repo. A lot of this already exists in the team&#x27;s notes and just needs to be written down in one place. The moment it is, a whole class of repeated mistakes stops happening.</p>
+<p><strong>The hard guardrails.</strong> A small set of enforced rules that block the genuinely dangerous actions: touching secrets, deleting things, shipping straight to production, destructive database commands. These run automatically and cannot be bypassed. Start with a handful and add more as the team learns what needs walling off.</p>
+<p><strong>The connections.</strong> Wire the agent to the ticket board, the design tool, and a read-only view of the data. Once connected, someone can say &quot;build the thing described in this ticket&quot; and the agent pulls it directly, and design work can reference the real design system so the output matches the brand.</p>
+<p><strong>The pipeline skills.</strong> The reusable playbooks a person invokes: interview me about my idea, write the spec, break it into tickets, build it test-first. These are adapted from proven public versions rather than written from scratch.</p>
+<p><strong>The reviewer and the backstop.</strong> A fresh-eyes reviewer agent that runs on every change, plus branch protection so nothing reaches the main line without passing the gate. This is the final wall.</p>
+<p><strong>Package it.</strong> Bundle all of the above so the whole team installs it with one command and gets every update automatically.</p>
+<h2>What a person actually does</h2>
+<pre><code> 1 · ALIGN     describe the idea, answer the agent&#x27;s questions until it is clear
+ 2 · SPEC      confirm the written spec in plain language
+ 3 · SLICE     the work is split into small, ordered tickets
+ 4 · BUILD     the agent builds one ticket at a time on a safe branch
+ 5 · REVIEW    tests run and a fresh reviewer checks the work
+ 6 · SHIP      clean work merges; anything sensitive routes to a person</code></pre>
+<p>The one discipline that makes it work: keep tickets small. A ticket like &quot;add one field and its form&quot; is right-sized. A ticket like &quot;build the whole notifications system&quot; is too big and gets broken down first. Small tickets are what let the agent finish each one cleanly.</p>
+<h2>Bringing it in, step by step</h2>
+<p><strong>Start with one repo and one person.</strong> Pick the most visible product surface and one pilot user. Prove the loop there before spreading it.</p>
+<p><strong>Stand up the minimum.</strong> Write the first project-memory file from existing notes, add the handful of critical guardrails, confirm branch protection is on, and wire the ticket and design connections.</p>
+<p><strong>Run one real feature through it.</strong> The pilot user builds one small, real thing end to end while the devs watch and resist the urge to touch the code. What breaks becomes the next round of rules.</p>
+<p><strong>Grow it on autopilot.</strong> From then on the harness improves itself through use. Every mistake becomes a rule, every repeated playbook becomes a skill, every recurring must-happen becomes an enforced check. Once it is steady on the first repo, copy it to the others. Once tickets are reliably well shaped, let the build and review loop run unattended overnight.</p>
+<p><strong>Turn up the autonomy.</strong> Begin with a human clicking merge, move to automatic merging on low-risk work once the reviews prove trustworthy, and expand from there. The dial is always in the team&#x27;s hands.</p>
+<h2>Who owns what</h2>
+<table><thead><tr><th>Piece</th><th>Suggested owner</th><th>Effort</th></tr></thead><tbody><tr><td>Project-memory file per repo</td><td>the owner of that repo</td><td>small, mostly porting notes</td></tr><tr><td>Hard guardrails (block secrets, destructive commands, test gates)</td><td>one senior, security-minded dev</td><td>medium</td></tr><tr><td>Pipeline skills (interview to tickets)</td><td>one dev paired with the pilot user</td><td>medium</td></tr><tr><td>Connections (tickets, design, read-only data)</td><td>whoever owns infrastructure</td><td>medium</td></tr><tr><td>Reviewer agent and the merge gate</td><td>a backend or infra dev</td><td>small to medium</td></tr><tr><td>Packaging it for one-command install</td><td>a dev champion</td><td>small</td></tr><tr><td>Onboarding the first user and writing their playbook</td><td>a dev champion</td><td>medium</td></tr></tbody></table>
+<h2>How we know it is working</h2>
+<ul><li>Work built by non-developers that ships without a developer redoing it</li><li>Bugs from that work reaching production, the target is near zero, the gates hold</li><li>Developer time spent cleaning up after others, which should fall toward zero</li><li>Time from idea to shipped for a person-driven feature</li><li>The number of rules and checks the system has learned, which is the harness compounding</li></ul>
+<h2>A few things to settle early</h2>
+<ul><li>Confirm the final wall is real: branch protection and required passing tests on the main line. If it is not on yet, that comes first.</li><li>Decide the first pilot: which person, which small feature.</li><li>Decide whether the harness lives as one shared package plus per-repo memory files, which is the recommended shape.</li><li>Run a quick test of design-to-code fidelity on the main UI surface before promising pixel accuracy, so expectations match reality.</li></ul></section><section id="wrap-sec9" data-anchor="sec9"><h1 id="sec9">Sources</h1>
+<p>Everything in this pack is grounded in primary documentation and real, public projects. This page lists them so any claim can be checked.</p>
+<h2>Primary documentation (Anthropic)</h2>
+<ul><li><a href="https://code.claude.com/docs/en/features-overview" target="_blank" rel="noopener">Features Overview and Extend Claude Code</a></li><li><a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">Memory (CLAUDE.md)</a></li><li><a href="https://code.claude.com/docs/en/hooks" target="_blank" rel="noopener">Hooks</a></li><li><a href="https://code.claude.com/docs/en/mcp" target="_blank" rel="noopener">MCP</a></li><li><a href="https://code.claude.com/docs/en/agents" target="_blank" rel="noopener">Agents and Subagents</a></li><li><a href="https://code.claude.com/docs/en/code-review" target="_blank" rel="noopener">Code Review</a></li><li><a href="https://code.claude.com/docs/en/discover-plugins" target="_blank" rel="noopener">Discover Plugins</a></li><li><a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview" target="_blank" rel="noopener">Agent Skills overview</a></li><li><a href="https://github.com/anthropics/skills" target="_blank" rel="noopener">anthropics/skills</a></li><li><a href="https://claude.com/blog/steering-claude-code-skills-hooks-rules-subagents-and-more" target="_blank" rel="noopener">Steering Claude Code (blog)</a></li><li><a href="https://resources.anthropic.com/hubfs/Claude%20Code%20Advanced%20Patterns_%20Subagents,%20MCP,%20and%20Scaling%20to%20Real%20Codebases.pdf" target="_blank" rel="noopener">Advanced Patterns: Subagents, MCP, Scaling (deck)</a></li></ul>
+<h2>The autonomous pipeline, review, and self-healing</h2>
+<ul><li><a href="https://saulius.io/blog/claude-code-github-native-agent-issue-to-merge-loop" target="_blank" rel="noopener">Claude Code as a GitHub-native agent: the issue-to-merge loop</a></li><li><a href="https://github.com/anthropics/claude-code/blob/main/plugins/code-review/README.md" target="_blank" rel="noopener">anthropics/claude-code Code Review plugin</a></li><li><a href="https://dev.to/myougatheaxo/automate-code-reviews-on-every-pr-with-claude-code-github-actions-599p" target="_blank" rel="noopener">Automate code reviews on every PR with Claude Code and GitHub Actions</a></li><li><a href="https://sentry.io/integrations/jira/" target="_blank" rel="noopener">Sentry and Jira integration (error to ticket)</a></li><li><a href="https://scrolltest.com/autonomous-bug-reporting-ai-agents-jira-reproduction-steps/" target="_blank" rel="noopener">Autonomous bug reporting: AI agents write tickets</a></li></ul>
+<h2>Repos and practitioners</h2>
+<ul><li><a href="https://github.com/hesreallyhim/awesome-claude-code" target="_blank" rel="noopener">hesreallyhim/awesome-claude-code</a></li><li><a href="https://github.com/rohitg00/awesome-claude-code-toolkit" target="_blank" rel="noopener">rohitg00/awesome-claude-code-toolkit</a></li><li><a href="https://github.com/mattpocock/skills" target="_blank" rel="noopener">mattpocock/skills</a> (the PM pipeline skills)</li><li><a href="https://github.com/snarktank/ralph" target="_blank" rel="noopener">snarktank/ralph</a> and <a href="https://ralphloop.sh" target="_blank" rel="noopener">ralphloop.sh</a></li><li><a href="https://github.com/rulebricks/claude-code-guardrails" target="_blank" rel="noopener">rulebricks/claude-code-guardrails</a></li><li><a href="https://github.com/disler/claude-code-hooks-mastery" target="_blank" rel="noopener">disler/claude-code-hooks-mastery</a></li><li><a href="https://leomax.fyi/blog/matt-pocock-workflow-for-ai-coding/" target="_blank" rel="noopener">Matt Pocock, Workflow for AI Coding (notes)</a></li></ul>
+<h2>Context tooling and pricing</h2>
+<ul><li><a href="https://obsidian.md/pricing" target="_blank" rel="noopener">Obsidian pricing (official)</a></li><li><a href="https://aiproductivity.ai/blog/obsidian-pricing/" target="_blank" rel="noopener">Obsidian pricing 2026 breakdown</a></li></ul>
+<h2>Two honest notes</h2>
+<p><strong>The AI reviewer does not self-approve.</strong> By design the review agent comments through a bot identity and cannot formally approve a pull request. The system reads the reviewer&#x27;s machine-readable verdict and the test result, then applies a simple merge rule. Intelligence from the AI, final action from an auditable rule. This separation is a safety feature, covered in 08.</p>
+<p><strong>Start deterministic, then add judgment.</strong> Simple enforced rules (block secrets, block destructive commands, require green tests) are completely reliable and should come first. AI-powered review and auto-merge are layered on top and turned up as they prove themselves, never trusted blindly on day one.</p></section></main>
 <script>
 const links=[...document.querySelectorAll('#sidebar a')];
 const secs=[...document.querySelectorAll('section')];
